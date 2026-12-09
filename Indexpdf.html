@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f8fc">
   <title>PDF Compare Studio</title>
-  <meta name="description" content="Compare two PDF documents page by page with detailed text differences.">
+  <meta name="description" content="Local-first PDF comparison with streamed URL loading, deep page-by-page text differences, and downloadable reports.">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -267,6 +267,97 @@
       .detail-header { flex-direction: column; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+    /* v2.0 visual refinement */
+    :root { --canvas:#f4f7fc; --ink:#14213a; --muted:#64728a; --blue:#345cf4; --radius:20px; --shadow:0 12px 34px rgba(28,43,75,.065); }
+    body { background:linear-gradient(180deg,#f8faff 0,#f3f6fb 360px,var(--canvas) 100%); }
+    .topbar { box-shadow:0 3px 18px rgba(21,39,74,.035); }
+    .brand-mark { border-radius:12px; background:linear-gradient(145deg,#537bff,#2d50df); }
+    .app-shell { width:min(1560px,calc(100% - 56px)); padding-top:36px; }
+    .hero { margin-bottom:26px; }
+    .eyebrow { letter-spacing:.17em; }
+    h1 { font-size:clamp(30px,3.4vw,44px); }
+    .hero-copy { max-width:780px; font-size:14px; line-height:1.75; }
+    .hero-note { padding:11px 13px; border:1px solid #dce7fb; border-radius:12px; background:rgba(255,255,255,.72); text-align:left; max-width:270px; }
+    .panel { border-color:#e4eaf3; box-shadow:var(--shadow); }
+    .source-card { padding:23px; }
+    .source-icon { border-radius:11px; }
+    .source-card h2 { font-size:15px; }
+    .text-input { height:44px; border-radius:11px; font-size:13px; }
+    .btn { min-height:41px; border-radius:11px; font-size:12px; }
+    .btn:focus-visible, .text-input:focus-visible, select:focus-visible, .page-item:focus-visible { outline:3px solid rgba(52,92,244,.22); outline-offset:2px; }
+    .reference-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px; }
+    .reference-actions .btn { min-height:31px; padding:0 9px; font-size:10.5px; }
+    .fetch-tip { margin-top:10px; padding:10px 11px; border:1px solid #e8edf5; border-radius:10px; background:#f8faff; color:#708097; font-size:10px; line-height:1.55; }
+    .fetch-tip strong { color:#43536e; }
+    .drop-zone { min-height:115px; border-radius:14px; background:linear-gradient(180deg,#fcfdff,#f8faff); }
+    .drop-title { font-size:12.5px; }
+    .action-strip { margin-top:18px; padding:15px 17px; border-radius:15px; }
+    .progress-wrap { padding:13px 14px; border:1px solid #e2e8f2; border-radius:13px; background:#fff; }
+    .progress-actions { display:inline-flex; align-items:center; gap:10px; }
+    .cancel-btn { min-height:27px; padding:0 9px; font-size:10px; border-color:#f0d8d9; color:#a83d45; background:#fff7f7; }
+    .results-section { margin-top:36px; }
+    .section-heading h2 { font-size:22px; }
+    .metrics-grid { gap:13px; }
+    .metric { padding:17px; border-radius:15px; }
+    .metric-label { font-size:10.5px; }
+    .metric-note { font-size:10px; }
+    .workbench { grid-template-columns:300px minmax(0,1fr); gap:17px; }
+    .page-sidebar { top:calc(var(--header-height) + 18px); max-height:calc(100dvh - var(--header-height) - 36px); border-radius:16px; }
+    .sidebar-top { padding:17px 16px 13px; }
+    .page-list { scrollbar-width:thin; }
+    .page-item { min-height:52px; padding:9px 10px; }
+    .page-item-title { font-size:11px; }
+    .page-item-sub { font-size:9.5px; }
+    .detail-toolbar { top:calc(var(--header-height) + 12px); border-radius:15px; }
+    .detail-panel { border-radius:16px; }
+    .detail-header { padding:21px 22px 16px; }
+    .detail-page-title { font-size:22px; }
+    .detail-body { padding:18px 21px 22px; }
+    .word-diff { font-size:11.5px; line-height:1.95; }
+    .diff-box { max-height:520px; border-radius:13px; }
+    .text-pane pre { font-size:11px; }
+    .page-stepper { display:flex; gap:7px; margin-left:auto; }
+    .page-stepper .btn { min-height:32px; padding:0 10px; font-size:10px; }
+    .result-actions { flex-wrap:wrap; }
+    .result-actions .btn { min-height:36px; }
+    .toast { max-width:min(560px,calc(100% - 28px)); padding:12px 16px; }
+    @media (max-width:1050px) {
+      .app-shell { width:min(100% - 36px,920px); }
+      .workbench { grid-template-columns:260px minmax(0,1fr); }
+      .hero-note { max-width:230px; }
+    }
+    @media (max-width:760px) {
+      .app-shell { width:calc(100% - 24px); padding-top:22px; }
+      .hero-note { max-width:none; }
+      .source-card { padding:18px; }
+      .workbench { grid-template-columns:minmax(0,1fr); }
+      .page-sidebar { position:relative; top:auto; max-height:330px; }
+      .page-list { max-height:205px; }
+      .detail-toolbar { position:relative; top:auto; }
+      .page-stepper { width:100%; }
+      .page-stepper .btn { flex:1; }
+      .result-actions { display:grid; grid-template-columns:1fr 1fr; }
+      .result-actions .btn { min-width:0; white-space:normal; }
+    }
+    @media (max-width:480px) {
+      .app-shell { width:calc(100% - 18px); }
+      .hero { gap:13px; }
+      h1 { font-size:30px; }
+      .source-card { padding:15px; }
+      .url-row { flex-direction:column; }
+      .url-row .btn { width:100%; }
+      .reference-actions .btn { flex:1 1 100%; justify-content:center; }
+      .metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .metrics-grid .metric:last-child { grid-column:span 2; }
+      .detail-header { padding:17px; }
+      .detail-body { padding:15px; }
+      .detail-stats { padding:12px 15px; }
+      .progress-actions { gap:6px; }
+      .progress-meta { align-items:center; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+
   </style>
 </head>
 <body>
@@ -277,7 +368,7 @@
       </div>
       <div><div class="brand-name">PDF Compare Studio</div><div class="brand-sub">Page-by-page document intelligence</div></div>
     </div>
-    <div class="topbar-right"><span class="local-pill"><i></i> Runs in your browser</span><span>v1.0</span></div>
+    <div class="topbar-right"><span class="local-pill"><i></i> Local-first · Private processing</span><span>v2.0</span></div>
   </header>
 
   <main class="app-shell">
@@ -287,7 +378,7 @@
         <h1>Find every meaningful change.</h1>
         <p class="hero-copy">Compare a PDF from a URL against a PDF on your device. Inspect every page, review added and removed wording, check text coverage, and export a detailed comparison report.</p>
       </div>
-      <div class="hero-note">Text extraction and comparison happen locally in this browser tab. Your uploaded PDF is not sent to an application server.</div>
+      <div class="hero-note">Text extraction and comparison happen locally in this browser tab. PDF text extraction and comparison stay in this browser tab. Remote reference URLs are fetched from their host; optional OCR loads its engine from a CDN.</div>
     </section>
 
     <section class="source-grid" aria-label="Load documents">
@@ -295,7 +386,7 @@
         <div class="source-head">
           <div class="source-label">
             <div class="source-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m0 0L7.5 7.5M12 3l4.5 4.5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></div>
-            <div><h2>Reference PDF</h2><div class="subheading">Fetch the original document from a URL</div></div>
+            <div><h2>Reference PDF</h2><div class="subheading">Stream the original document from a direct PDF link</div></div>
           </div>
           <span class="source-index">01 / SOURCE</span>
         </div>
@@ -304,8 +395,13 @@
           <input id="pdfUrl" class="text-input" type="url" inputmode="url" placeholder="https://example.com/document.pdf" autocomplete="url">
           <button id="fetchBtn" class="btn btn-primary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>Fetch PDF</button>
         </div>
-        <p class="hint">Use a direct link to the PDF file (not a webpage or a PDF viewer page). The remote server must allow browser CORS access.</p>
-        <div style="margin-top:7px"><button id="referenceFileBtn" class="btn btn-quiet" type="button" style="min-height:28px;padding:0 5px;font-size:10px">Or choose a local reference PDF</button><input id="referenceFile" type="file" accept="application/pdf,.pdf" hidden></div>
+        <p class="hint">Uses PDF.js range loading where supported, so large remote PDFs do not need a separate full-file download first. The host must still allow cross-origin browser access (CORS).</p>
+        <div class="reference-actions">
+          <button id="referenceFileBtn" class="btn btn-quiet" type="button">Choose reference PDF from device</button>
+          <button id="openUrlBtn" class="btn btn-quiet" type="button" disabled>Open URL in new tab</button>
+          <input id="referenceFile" type="file" accept="application/pdf,.pdf" hidden>
+        </div>
+        <div class="fetch-tip"><strong>Why can a URL fail?</strong> The website hosting the PDF must permit your GitHub Pages site to read it. Opening a PDF in a tab can work even when JavaScript access is blocked. This app will explain the likely cause and offer the local-file fallback.</div>
         <div id="refStatus" class="status-row"><span class="status-dot"></span><span>No reference PDF loaded.</span></div>
         <div id="refMeta" class="source-meta hidden"><span class="file-name"></span><span class="file-size"></span></div>
       </article>
@@ -324,7 +420,7 @@
           <span>
             <span class="drop-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg></span>
             <span class="drop-title">Click to browse or drag a PDF here</span>
-            <span class="drop-sub">PDF files · processed locally in your browser</span>
+            <span class="drop-sub">PDF files · processed locally · up to 500 MB app limit</span>
           </span>
         </label>
         <div id="uploadStatus" class="status-row"><span class="status-dot"></span><span>No uploaded PDF loaded.</span></div>
@@ -344,7 +440,7 @@
       <button id="compareBtn" class="btn btn-primary" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M8 8h8M8 12h8M8 16h5"/></svg>Compare documents</button>
     </div>
     <div id="progressWrap" class="progress-wrap" aria-live="polite">
-      <div class="progress-meta"><span id="progressLabel">Preparing documents…</span><span id="progressPercent">0%</span></div>
+      <div class="progress-meta"><span id="progressLabel">Preparing documents…</span><span class="progress-actions"><span id="progressPercent">0%</span><button id="cancelBtn" class="btn btn-quiet cancel-btn" type="button">Cancel task</button></span></div>
       <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
     </div>
 
@@ -352,6 +448,7 @@
       <div class="section-heading">
         <div><div class="eyebrow" style="margin-bottom:6px">Comparison results</div><h2>Document change report</h2><p>Choose any page to inspect the detailed text analysis.</p></div>
         <div class="result-actions">
+          <button id="exportCsvBtn" class="btn btn-secondary" type="button">Export page CSV</button>
           <button id="exportBtn" class="btn btn-secondary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v3h16v-3"/></svg>Export JSON report</button>
           <button id="resetBtn" class="btn btn-quiet" type="button">Reset</button>
         </div>
@@ -375,6 +472,7 @@
         <div class="detail-column">
           <div class="panel detail-toolbar">
             <div class="detail-toolbar-left"><div class="detail-toolbar-title">Page-level inspection</div><div id="detailToolbarSub" class="detail-toolbar-sub">Select a page from the navigator.</div></div>
+            <div class="page-stepper"><button id="prevPageBtn" class="btn btn-secondary" type="button" disabled aria-label="Previous page">← Previous</button><button id="nextPageBtn" class="btn btn-secondary" type="button" disabled aria-label="Next page">Next →</button></div>
             <div class="legend"><span class="legend-item"><i class="legend-swatch add"></i> Added in upload</span><span class="legend-item"><i class="legend-swatch del"></i> Removed from reference</span></div>
           </div>
           <article id="detailPanel" class="panel detail-panel">
@@ -384,7 +482,7 @@
       </div>
     </section>
 
-    <div class="footer-note">PDF Compare Studio · Text-based comparison · No document upload to a backend<br>Scanned pages need OCR for meaningful text comparison. Visual/layout comparison is not included in this text-analysis report.</div>
+    <div class="footer-note">PDF Compare Studio · Local-first text analysis · No PDF upload to an application backend<br>Scanned pages need OCR for meaningful text comparison. Visual/layout comparison is not included in this text-analysis report.</div>
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
@@ -394,7 +492,7 @@
 
       const PDFJS_VERSION = '3.11.174';
       const TESSERACT_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-      const MAX_FILE_BYTES = 300 * 1024 * 1024;
+      const MAX_FILE_BYTES = 500 * 1024 * 1024;
       const $ = (id) => document.getElementById(id);
       const state = {
         reference: null,
@@ -405,6 +503,8 @@
         selectedKey: null,
         activeTab: 'word',
         busy: false,
+        cancelRequested: false,
+        activeLoadingTask: null,
         toastTimer: null
       };
 
@@ -414,7 +514,7 @@
 
       const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
       const formatBytes = (bytes) => {
-        if (!Number.isFinite(bytes) || bytes < 0) return 'Size unavailable';
+        if (!Number.isFinite(bytes) || bytes < 0 || bytes === 0) return 'Size unknown';
         const units = ['B','KB','MB','GB']; let value = bytes; let index = 0;
         while (value >= 1024 && index < units.length - 1) { value /= 1024; index++; }
         return `${value.toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
@@ -440,7 +540,7 @@
         if (!doc) { el.classList.add('hidden'); return; }
         el.classList.remove('hidden');
         el.querySelector('.file-name').textContent = doc.name;
-        el.querySelector('.file-size').textContent = `${formatBytes(doc.size)} · ${doc.pages.length} pages`;
+        el.querySelector('.file-size').textContent = `${doc.sizeUnknown ? 'Streaming source' : formatBytes(doc.size)} · ${doc.pages.length} pages`;
       }
 
       function updateCompareButton() {
@@ -452,6 +552,38 @@
         $('progressLabel').textContent = label;
         $('progressPercent').textContent = `${Math.max(0, Math.min(100, Math.round(percent)))}%`;
         $('progressFill').style.width = `${Math.max(0, Math.min(100, percent))}%`;
+      }
+
+      function ensureNotCancelled() {
+        if (state.cancelRequested) {
+          const error = new Error('Task cancelled.');
+          error.name = 'AbortError';
+          throw error;
+        }
+      }
+
+      function cancelCurrentTask() {
+        if (!state.busy) return;
+        state.cancelRequested = true;
+        const task = state.activeLoadingTask;
+        if (task && typeof task.destroy === 'function') {
+          try { task.destroy(); } catch (_) { /* Cancellation is best-effort; page loop also checks the flag. */ }
+        }
+        $('cancelBtn').disabled = true;
+        $('cancelBtn').textContent = 'Cancelling…';
+        setProgress('Stopping safely…', 0, true);
+      }
+
+      function setBusy(active) {
+        state.busy = active;
+        $('cancelBtn').disabled = !active;
+        $('cancelBtn').textContent = active ? 'Cancel task' : 'Cancel task';
+        $('fetchBtn').disabled = active;
+        $('referenceFileBtn').disabled = active;
+        $('referenceFile').disabled = active;
+        $('pdfFile').disabled = active;
+        $('pdfUrl').readOnly = active;
+        updateCompareButton();
       }
 
       function getFileNameFromUrl(url) {
@@ -492,54 +624,75 @@
       async function parsePdf(data, name, size, sourceLabel) {
         if (!window.pdfjsLib) throw new Error('PDF.js did not load. Check your internet connection, then refresh this page.');
         if (data.byteLength > MAX_FILE_BYTES) throw new Error(`This file is larger than the ${formatBytes(MAX_FILE_BYTES)} browser limit set by this app.`);
-        const head = new Uint8Array(data.slice(0, Math.min(data.byteLength, 8)));
+        const head = new Uint8Array(data, 0, Math.min(data.byteLength, 8));
         const signature = String.fromCharCode(...head.slice(0, 5));
-        if (signature !== '%PDF-') throw new Error('The supplied URL or file does not look like a PDF. Use a direct PDF file link.');
-
+        if (signature !== '%PDF-') throw new Error('The selected file does not look like a PDF. Choose a valid PDF document.');
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(data), isEvalSupported: false, useSystemFonts: true });
+        return parsePdfTask(loadingTask, name, size, sourceLabel, false);
+      }
+
+      async function parsePdfFromUrl(url) {
+        if (!window.pdfjsLib) throw new Error('PDF.js did not load. Check your internet connection, then refresh this page.');
+        // PDF.js can request byte ranges from compatible hosts instead of first copying
+        // the entire remote file into an ArrayBuffer. CORS is still enforced by the browser.
+        const loadingTask = pdfjsLib.getDocument({
+          url: url.href,
+          withCredentials: false,
+          isEvalSupported: false,
+          useSystemFonts: true,
+          rangeChunkSize: 65536,
+          disableStream: false,
+          disableAutoFetch: false
+        });
+        return parsePdfTask(loadingTask, getFileNameFromUrl(url.href), 0, 'Reference URL', true);
+      }
+
+      async function parsePdfTask(loadingTask, name, size, sourceLabel, sizeUnknown) {
+        state.activeLoadingTask = loadingTask;
         let pdf;
-        try { pdf = await loadingTask.promise; }
-        catch (error) {
-          if (error && (error.name === 'PasswordException' || /password/i.test(error.message || ''))) throw new Error('This PDF is password-protected. Remove the password protection before comparing it.');
-          throw error;
-        }
+        try {
+          try { pdf = await loadingTask.promise; }
+          catch (error) {
+            if (error && (error.name === 'PasswordException' || /password/i.test(error.message || ''))) throw new Error('This PDF is password-protected. Remove the password protection before comparing it.');
+            throw error;
+          }
+          ensureNotCancelled();
+          let info = {};
+          try { const meta = await pdf.getMetadata(); info = meta && meta.info ? meta.info : {}; } catch (_) { /* Metadata is optional. */ }
+          const pages = [];
+          for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+            ensureNotCancelled();
+            const page = await pdf.getPage(pageNo);
+            const content = await page.getTextContent({ normalizeWhitespace: true });
+            const text = extractTextFromItems(content.items);
+            const viewport = page.getViewport({ scale: 1 });
+            pages.push({
+              pageNumber: pageNo, text,
+              width: Math.round(viewport.width * 10) / 10,
+              height: Math.round(viewport.height * 10) / 10,
+              wordCount: wordCount(text), charCount: text.length,
+              lineCount: lineCount(text), extraction: text.trim() ? 'text' : 'empty'
+            });
+            page.cleanup();
+            setProgress(`${sourceLabel}: extracting text from page ${pageNo} of ${pdf.numPages}`, 70 * pageNo / pdf.numPages);
+            if (pageNo % 2 === 0) await delayFrame();
+          }
 
-        let info = {};
-        try { const meta = await pdf.getMetadata(); info = meta && meta.info ? meta.info : {}; } catch (_) { /* Metadata is optional. */ }
-        const pages = [];
-        for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
-          const page = await pdf.getPage(pageNo);
-          const content = await page.getTextContent({ normalizeWhitespace: true });
-          const text = extractTextFromItems(content.items);
-          const viewport = page.getViewport({ scale: 1 });
-          pages.push({
-            pageNumber: pageNo,
-            text,
-            width: Math.round(viewport.width * 10) / 10,
-            height: Math.round(viewport.height * 10) / 10,
-            wordCount: wordCount(text),
-            charCount: text.length,
-            lineCount: lineCount(text),
-            extraction: text.trim() ? 'text' : 'empty'
-          });
-          page.cleanup();
-          setProgress(`${sourceLabel}: extracting text from page ${pageNo} of ${pdf.numPages}`, 70 * pageNo / pdf.numPages);
-          if (pageNo % 3 === 0) await delayFrame();
-        }
-
-        if ($('ocrToggle').checked) {
-          const emptyIndexes = pages.map((p, i) => p.text.trim().length < 3 ? i : -1).filter(i => i >= 0);
-          if (emptyIndexes.length) {
-            try {
-              await loadScript(TESSERACT_SRC);
-              const worker = await window.Tesseract.createWorker('eng');
+          if ($('ocrToggle').checked) {
+            const emptyIndexes = pages.map((p, i) => p.text.trim().length < 3 ? i : -1).filter(i => i >= 0);
+            if (emptyIndexes.length) {
+              let worker;
               try {
+                await loadScript(TESSERACT_SRC);
+                ensureNotCancelled();
+                worker = await window.Tesseract.createWorker('eng');
                 for (let j = 0; j < emptyIndexes.length; j++) {
+                  ensureNotCancelled();
                   const index = emptyIndexes[j];
                   const page = await pdf.getPage(index + 1);
                   const baseViewport = page.getViewport({ scale: 1 });
-                  const scale = Math.min(1.65, 1900 / Math.max(baseViewport.width, baseViewport.height));
-                  const viewport = page.getViewport({ scale: Math.max(.8, scale) });
+                  const scale = Math.min(1.5, 1600 / Math.max(baseViewport.width, baseViewport.height));
+                  const viewport = page.getViewport({ scale: Math.max(.7, scale) });
                   const canvas = document.createElement('canvas');
                   const context = canvas.getContext('2d', { alpha: false });
                   canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
@@ -558,21 +711,27 @@
                   setProgress(`${sourceLabel}: OCR on image-only page ${j + 1} of ${emptyIndexes.length}`, 70 + 30 * (j + 1) / emptyIndexes.length);
                   await delayFrame();
                 }
-              } finally { await worker.terminate(); }
-            } catch (ocrError) {
-              console.warn('OCR was skipped or could not finish:', ocrError);
-              toast(`OCR unavailable: ${ocrError.message || 'the OCR engine could not start'}. Text extraction still completed.`);
+              } catch (ocrError) {
+                if (ocrError && ocrError.name === 'AbortError') throw ocrError;
+                console.warn('OCR was skipped or could not finish:', ocrError);
+                toast(`OCR unavailable: ${ocrError.message || 'the OCR engine could not start'}. Text extraction still completed.`);
+              } finally {
+                if (worker) { try { await worker.terminate(); } catch (_) {} }
+              }
             }
           }
-        }
 
-        const metadata = {
-          title: info.Title || '', author: info.Author || '', subject: info.Subject || '',
-          creator: info.Creator || '', producer: info.Producer || '',
-          creationDate: info.CreationDate || '', modificationDate: info.ModDate || ''
-        };
-        try { await loadingTask.destroy(); } catch (_) { /* Already cleaned up. */ }
-        return { name, size, source: sourceLabel, pageCount: pages.length, pages, metadata, loadedAt: new Date().toISOString() };
+          ensureNotCancelled();
+          const metadata = {
+            title: info.Title || '', author: info.Author || '', subject: info.Subject || '',
+            creator: info.Creator || '', producer: info.Producer || '',
+            creationDate: info.CreationDate || '', modificationDate: info.ModDate || ''
+          };
+          return { name, size, sizeUnknown, source: sourceLabel, pageCount: pages.length, pages, metadata, loadedAt: new Date().toISOString() };
+        } finally {
+          try { await loadingTask.destroy(); } catch (_) { /* Already destroyed or cancelled. */ }
+          if (state.activeLoadingTask === loadingTask) state.activeLoadingTask = null;
+        }
       }
 
       async function loadReference() {
@@ -581,31 +740,34 @@
         let url;
         try { url = new URL(rawUrl); } catch { toast('Enter a valid URL.'); return; }
         if (!['http:', 'https:'].includes(url.protocol)) { toast('Only HTTP or HTTPS PDF URLs are supported.'); return; }
-        state.busy = true; state.reference = null; $('refMeta').classList.add('hidden'); $('resultsSection').classList.remove('visible'); updateCompareButton(); $('fetchBtn').disabled = true;
-        setStatus('refStatus', 'Fetching PDF from URL…', 'loading'); setProgress('Downloading reference PDF…', 0);
+        if (url.username || url.password) { toast('For safety, remove embedded usernames and passwords from the URL.'); return; }
+        state.cancelRequested = false;
+        setBusy(true);
+        state.reference = null; $('refMeta').classList.add('hidden'); $('resultsSection').classList.remove('visible');
+        $('fetchBtn').disabled = true; $('openUrlBtn').disabled = false;
+        setStatus('refStatus', 'Connecting to the PDF host…', 'loading'); setProgress('Opening remote PDF with range-aware loading…', 2);
         try {
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 90000);
-          let response;
-          try { response = await fetch(url.href, { mode: 'cors', credentials: 'omit', signal: controller.signal, redirect: 'follow' }); }
-          finally { clearTimeout(timeout); }
-          if (!response.ok) throw new Error(`The server returned HTTP ${response.status} ${response.statusText || ''}`.trim());
-          const contentLength = Number(response.headers.get('content-length') || 0);
-          if (contentLength > MAX_FILE_BYTES) throw new Error(`The remote file exceeds this app's ${formatBytes(MAX_FILE_BYTES)} limit.`);
-          const data = await response.arrayBuffer();
-          const name = getFileNameFromUrl(response.url || url.href);
-          const doc = await parsePdf(data, name, data.byteLength, 'Reference URL');
+          const doc = await parsePdfFromUrl(url);
+          ensureNotCancelled();
           state.reference = doc; setSourceMeta('refMeta', doc);
-          setStatus('refStatus', `Loaded successfully · ${doc.pageCount} pages`, 'success');
-          setProgress('Reference PDF ready', 100, false); updateCompareButton();
-          $('resultsSection').classList.remove('visible'); state.pages = [];
+          setStatus('refStatus', `Loaded successfully · ${doc.pageCount} pages · streamed by PDF.js`, 'success');
+          setProgress('Reference PDF ready', 100, false); state.pages = [];
           toast('Reference PDF loaded.');
         } catch (error) {
-          let message = error && error.name === 'AbortError' ? 'The request timed out.' : (error.message || 'Could not fetch this PDF.');
-          if (/failed to fetch|networkerror|cors|cross-origin/i.test(message)) message = 'Browser fetch was blocked (often CORS). Use a direct PDF URL whose server allows CORS, or download it and use the local file picker.';
-          setStatus('refStatus', message, 'error'); setProgress('', 0, false); toast(message);
+          const cancelled = error && error.name === 'AbortError';
+          let message = error && error.message ? error.message : 'Could not read this PDF URL.';
+          if (cancelled || state.cancelRequested) message = 'Loading cancelled. You can retry or choose the reference PDF from your device.';
+          else if (/failed to fetch|networkerror|cors|cross-origin|unexpected server response \(0\)|network request failed|fetch.*failed/i.test(message)) {
+            message = `The PDF host (${url.host}) did not allow the browser to read this file. This is commonly a CORS restriction. Open the URL in a new tab, download the PDF, then choose it as the local reference file. The app cannot safely bypass another site's access policy.`;
+          } else if (/invalid pdf|invalidpdf|format error|missing pdf/i.test(message)) {
+            message = 'The address did not return a readable PDF. Check that it is a direct .pdf link rather than a webpage, viewer, or sign-in page.';
+          } else if (/unexpected server response|response.*status|http status/i.test(message)) {
+            message += ' The server may require a browser session or may not support PDF range requests.';
+          }
+          setStatus('refStatus', message, 'error'); setProgress('', 0, false); if (!cancelled) toast(message);
         } finally {
-          state.busy = false; $('fetchBtn').disabled = false; updateCompareButton();
+          state.cancelRequested = false;
+          setBusy(false); $('fetchBtn').disabled = false;
         }
       }
 
@@ -614,28 +776,28 @@
         if (!file) return;
         if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { toast('Please choose a PDF file.'); return; }
         if (file.size > MAX_FILE_BYTES) { toast(`The file exceeds this app's ${formatBytes(MAX_FILE_BYTES)} limit.`); return; }
-        state.busy = true; state.reference = null; $('refMeta').classList.add('hidden'); $('resultsSection').classList.remove('visible'); updateCompareButton();
-        setStatus('refStatus', `Reading ${file.name}…`, 'loading'); setProgress('Reading local reference PDF…', 0);
+        state.cancelRequested = false; setBusy(true); state.reference = null; $('refMeta').classList.add('hidden'); $('resultsSection').classList.remove('visible');
+        setStatus('refStatus', file.size > 100 * 1024 * 1024 ? `Large PDF (${formatBytes(file.size)}). Reading locally; this may take a while on mobile.` : `Reading ${file.name}…`, 'loading'); setProgress('Reading local reference PDF…', 0);
         try {
-          const data = await file.arrayBuffer();
+          const data = await file.arrayBuffer(); ensureNotCancelled();
           const doc = await parsePdf(data, file.name, file.size, 'Reference upload');
           state.reference = doc; setSourceMeta('refMeta', doc);
           setStatus('refStatus', `Loaded successfully · ${doc.pageCount} pages`, 'success');
           setProgress('Reference PDF ready', 100, false); toast('Local reference PDF loaded.');
         } catch (error) {
-          const message = error.message || 'Could not read this PDF.';
+          const message = error.name === 'AbortError' || state.cancelRequested ? 'Loading cancelled. Choose the file again when ready.' : (error.message || 'Could not read this PDF.');
           setStatus('refStatus', message, 'error'); setProgress('', 0, false); toast(message);
-        } finally { state.busy = false; updateCompareButton(); }
+        } finally { state.cancelRequested = false; setBusy(false); }
       }
 
       async function loadUpload(file) {
         if (!file) return;
         if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { toast('Please choose a PDF file.'); return; }
         if (file.size > MAX_FILE_BYTES) { toast(`The file exceeds this app's ${formatBytes(MAX_FILE_BYTES)} limit.`); return; }
-        state.busy = true; state.uploaded = null; $('uploadMeta').classList.add('hidden'); $('resultsSection').classList.remove('visible'); updateCompareButton();
-        setStatus('uploadStatus', `Reading ${file.name}…`, 'loading'); setProgress('Reading uploaded PDF…', 0);
+        state.cancelRequested = false; setBusy(true); state.uploaded = null; $('uploadMeta').classList.add('hidden'); $('resultsSection').classList.remove('visible');
+        setStatus('uploadStatus', file.size > 100 * 1024 * 1024 ? `Large PDF (${formatBytes(file.size)}). Reading locally; keep this tab open and avoid switching apps.` : `Reading ${file.name}…`, 'loading'); setProgress('Reading uploaded PDF…', 0);
         try {
-          const data = await file.arrayBuffer();
+          const data = await file.arrayBuffer(); ensureNotCancelled();
           const doc = await parsePdf(data, file.name, file.size, 'Local upload');
           state.uploaded = doc; setSourceMeta('uploadMeta', doc);
           setStatus('uploadStatus', `Loaded successfully · ${doc.pageCount} pages`, 'success');
@@ -643,10 +805,10 @@
           $('resultsSection').classList.remove('visible'); state.pages = [];
           toast('Uploaded PDF loaded.');
         } catch (error) {
-          const message = error.message || 'Could not read this PDF.';
+          const message = error.name === 'AbortError' || state.cancelRequested ? 'Loading cancelled. Choose the file again when ready.' : (error.message || 'Could not read this PDF.');
           setStatus('uploadStatus', message, 'error'); setProgress('', 0, false); toast(message);
         } finally {
-          state.busy = false; updateCompareButton();
+          state.cancelRequested = false; setBusy(false);
         }
       }
 
@@ -708,20 +870,23 @@
 
       async function compareDocuments() {
         if (!state.reference || !state.uploaded || state.busy) return;
-        state.busy = true; $('compareBtn').disabled = true;
+        state.cancelRequested = false; setBusy(true);
         setProgress('Comparing page text…', 12);
         const total = Math.max(state.reference.pages.length, state.uploaded.pages.length);
         const pages = [];
         let refWords = 0, uploadedWords = 0, unchangedWords = 0, addedWords = 0, removedWords = 0;
+        try {
         for (let i = 0; i < total; i++) {
+          ensureNotCancelled();
           const result = compareOnePage(state.reference.pages[i] || null, state.uploaded.pages[i] || null, i + 1);
+          result.searchCorpus = `${result.pageNumber} ${statusLabel(result)} ${result.reference ? result.reference.text : ''} ${result.uploaded ? result.uploaded.text : ''}`.toLocaleLowerCase();
           pages.push(result);
           if (result.reference) refWords += result.reference.wordCount;
           if (result.uploaded) uploadedWords += result.uploaded.wordCount;
           unchangedWords += result.unchangedWords;
           addedWords += result.addedWords;
           removedWords += result.removedWords;
-          if (i % 8 === 0) { setProgress(`Comparing page ${i + 1} of ${total}…`, 12 + 78 * (i + 1) / total); await delayFrame(); }
+          if (i % 1 === 0) { setProgress(`Comparing page ${i + 1} of ${total}…`, 12 + 78 * (i + 1) / total); await delayFrame(); }
         }
         const changed = pages.filter(p => p.status === 'changed').length;
         const unchanged = pages.filter(p => p.status === 'unchanged').length;
@@ -737,8 +902,11 @@
         renderResults();
         setProgress('Comparison complete', 100, false);
         $('resultsSection').classList.add('visible');
-        state.busy = false; updateCompareButton();
         $('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (error) {
+          if (error && error.name === 'AbortError') { toast('Comparison cancelled. Loaded PDFs are still available; run the comparison again when ready.'); setProgress('Comparison cancelled', 0, false); }
+          else { console.error(error); toast(`Comparison stopped: ${error.message || 'unexpected error'}`); setProgress('Comparison stopped', 0, false); }
+        } finally { state.cancelRequested = false; setBusy(false); }
       }
 
       function compareMetadata(a, b) {
@@ -781,8 +949,7 @@
           let filterOk = filter === 'all' || (filter === 'no-text' ? page.noText : page.status === filter);
           if (!filterOk) return false;
           if (!query) return true;
-          const corpus = `${page.pageNumber} ${statusLabel(page)} ${page.reference ? page.reference.text : ''} ${page.uploaded ? page.uploaded.text : ''}`.toLowerCase();
-          return corpus.includes(query);
+          return (page.searchCorpus || '').includes(query);
         });
       }
 
@@ -833,11 +1000,21 @@
         return `<div class="term-list">${terms.map(([term,count]) => `<span class="term-chip">${escapeHTML(term)}<strong>${count}</strong></span>`).join('')}</div>`;
       }
 
+      function stepPage(delta) {
+        if (!state.pages.length || !state.selectedKey) return;
+        const index = state.pages.findIndex(page => page.key === state.selectedKey);
+        const next = state.pages[index + delta];
+        if (next) renderPageDetail(next.key);
+      }
+
       function renderPageDetail(key) {
         const page = state.pages.find(item => item.key === key);
         if (!page) return;
         state.selectedKey = key;
         renderPageList();
+        const currentIndex = state.pages.findIndex(item => item.key === key);
+        $('prevPageBtn').disabled = currentIndex <= 0;
+        $('nextPageBtn').disabled = currentIndex < 0 || currentIndex >= state.pages.length - 1;
         $('detailToolbarSub').textContent = `Page ${page.pageNumber} · ${statusLabel(page)}`;
         const ref = page.reference; const up = page.uploaded;
         const refText = ref ? ref.text : '';
@@ -892,7 +1069,7 @@
           generatedAt: new Date().toISOString(),
           methodology: {
             pageAlignment: 'Ordinal page matching (page 1 with page 1, etc.).',
-            comparison: 'Text extracted from PDF text layers, normalized to Unicode NFKC and collapsed whitespace, then compared with a word-level diff.',
+            comparison: 'Text extracted from PDF text layers, normalized to Unicode NFKC and collapsed whitespace, then compared with a word-level diff. Remote URL documents are opened with PDF.js range-aware loading when the host supports it.',
             similarity: 'Shared word count divided by the larger word count of the aligned documents; page additions/removals affect the overall total.',
             limitations: ['Scanned pages require OCR; OCR may contain recognition errors.', 'Text comparison does not detect visual-only changes, image changes, font changes, color changes, or layout changes other than page dimensions.', 'Reordered pages can appear as many page-level changes.']
           },
@@ -915,6 +1092,25 @@
         };
       }
 
+      function csvCell(value) {
+        const text = String(value ?? '');
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+
+      function buildCsvReport() {
+        const rows = [
+          ['Page','Status','Similarity %','Added words','Removed words','Added lines','Removed lines','Reference words','Uploaded words','Page size changed','Reference extraction','Upload extraction','Added text','Removed text'],
+          ...state.pages.map(page => [
+            page.pageNumber, statusLabel(page), page.similarity.toFixed(2), page.addedWords, page.removedWords,
+            page.linesAdded, page.linesRemoved, page.reference?.wordCount ?? 0, page.uploaded?.wordCount ?? 0,
+            page.geometryChanged ? 'Yes' : 'No', page.reference?.extraction || 'Missing', page.uploaded?.extraction || 'Missing',
+            page.parts.filter(part => part.added).map(part => part.value).join(''),
+            page.parts.filter(part => part.removed).map(part => part.value).join('')
+          ])
+        ];
+        return rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+      }
+
       function downloadFile(filename, content, type) {
         const blob = new Blob([content], { type }); const url = URL.createObjectURL(blob);
         const link = document.createElement('a'); link.href = url; link.download = filename;
@@ -924,8 +1120,8 @@
       function safeFilename(name) { return String(name || 'document').replace(/\.pdf$/i,'').replace(/[^a-z0-9_-]+/gi,'-').replace(/^-+|-+$/g,'').slice(0,45) || 'document'; }
 
       function resetApp() {
-        state.reference = null; state.uploaded = null; state.pages = []; state.summary = null; state.metadataChanges = []; state.selectedKey = null; state.activeTab = 'word';
-        $('pdfUrl').value = ''; $('pdfFile').value = ''; $('ocrToggle').checked = false;
+        state.reference = null; state.uploaded = null; state.pages = []; state.summary = null; state.metadataChanges = []; state.selectedKey = null; state.activeTab = 'word'; state.cancelRequested = false;
+        $('pdfUrl').value = ''; $('pdfFile').value = ''; $('referenceFile').value = ''; $('ocrToggle').checked = false; $('openUrlBtn').disabled = true;
         setStatus('refStatus','No reference PDF loaded.'); setStatus('uploadStatus','No uploaded PDF loaded.');
         $('refMeta').classList.add('hidden'); $('uploadMeta').classList.add('hidden');
         $('resultsSection').classList.remove('visible'); $('pageSearch').value = ''; $('pageFilter').value = 'all';
@@ -934,8 +1130,11 @@
       }
 
       $('fetchBtn').addEventListener('click', loadReference);
+      $('openUrlBtn').addEventListener('click', () => { try { const url = new URL($('pdfUrl').value.trim()); if (['http:','https:'].includes(url.protocol) && !url.username && !url.password) window.open(url.href, '_blank', 'noopener,noreferrer'); } catch (_) { toast('Enter a valid URL first.'); } });
+      $('cancelBtn').addEventListener('click', cancelCurrentTask);
       $('referenceFileBtn').addEventListener('click', () => $('referenceFile').click());
       $('referenceFile').addEventListener('change', event => loadReferenceFile(event.target.files && event.target.files[0]));
+      $('pdfUrl').addEventListener('input', () => { $('openUrlBtn').disabled = !$('pdfUrl').value.trim(); });
       $('pdfUrl').addEventListener('keydown', event => { if (event.key === 'Enter') loadReference(); });
       $('pdfFile').addEventListener('change', event => loadUpload(event.target.files && event.target.files[0]));
       const dropZone = $('dropZone');
@@ -945,6 +1144,12 @@
       $('compareBtn').addEventListener('click', compareDocuments);
       $('pageSearch').addEventListener('input', renderPageList);
       $('pageFilter').addEventListener('change', renderPageList);
+      $('prevPageBtn').addEventListener('click', () => stepPage(-1));
+      $('nextPageBtn').addEventListener('click', () => stepPage(1));
+      document.addEventListener('keydown', event => {
+        if (event.altKey && event.key === 'ArrowLeft') { event.preventDefault(); stepPage(-1); }
+        if (event.altKey && event.key === 'ArrowRight') { event.preventDefault(); stepPage(1); }
+      });
       $('pageList').addEventListener('click', event => {
         const button = event.target.closest('[data-page-key]'); if (!button) return;
         state.activeTab = 'word'; renderPageDetail(button.dataset.pageKey);
@@ -952,6 +1157,12 @@
       $('detailPanel').addEventListener('click', event => {
         const tab = event.target.closest('[data-tab]');
         if (tab) { state.activeTab = tab.dataset.tab; renderPageDetail(state.selectedKey); }
+      });
+      $('exportCsvBtn').addEventListener('click', () => {
+        if (!state.summary) return;
+        const filename = `pdf-comparison-pages-${safeFilename(state.reference.name)}-vs-${safeFilename(state.uploaded.name)}.csv`;
+        downloadFile(filename, '\ufeff' + buildCsvReport(), 'text/csv;charset=utf-8');
+        toast('Page-by-page CSV report downloaded.');
       });
       $('exportBtn').addEventListener('click', () => {
         if (!state.summary) return;
@@ -962,6 +1173,8 @@
       });
       $('resetBtn').addEventListener('click', resetApp);
 
+      $('openUrlBtn').disabled = true;
+      $('cancelBtn').disabled = true;
       updateCompareButton();
     })();
   </script>
