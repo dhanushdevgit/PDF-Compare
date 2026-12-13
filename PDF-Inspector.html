@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f5f5">
+  <meta name="description" content="A private, browser-based PDF inspection workspace for extracting, selecting, copying and exporting page content.">
+  <title>PDF Inspector — Read, structure & copy</title>
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f3f3;
+      --surface: #fff;
+      --surface-2: #fafafa;
+      --surface-3: #f0f0f0;
+      --ink: #171717;
+      --muted: #737373;
+      --subtle: #a3a3a3;
+      --line: #e5e5e5;
+      --line-strong: #d4d4d4;
+      --accent: #222;
+      --accent-ink: #fff;
+      --good: #555;
+      --warn: #777;
+      --danger: #444;
+      --shadow: 0 10px 30px rgba(0,0,0,.045);
+      --radius: 15px;
+      --header-h: 62px;
+      --sidebar-w: 286px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111;
+      --surface: #191919;
+      --surface-2: #202020;
+      --surface-3: #292929;
+      --ink: #f2f2f2;
+      --muted: #a1a1a1;
+      --subtle: #737373;
+      --line: #303030;
+      --line-strong: #414141;
+      --accent: #f1f1f1;
+      --accent-ink: #171717;
+      --good: #bdbdbd;
+      --warn: #b0b0b0;
+      --danger: #d0d0d0;
+      --shadow: 0 12px 30px rgba(0,0,0,.19);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-width: 320px; min-height: 100%; background: var(--bg); color: var(--ink); }
+    body { min-height: 100dvh; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .38; cursor: not-allowed; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .icon { width: 17px; height: 17px; flex: 0 0 auto; display: inline-block; }
+    .topbar {
+      height: var(--header-h); position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 0 clamp(14px, 2.2vw, 32px); background: color-mix(in srgb, var(--surface) 92%, transparent);
+      border-bottom: 1px solid var(--line); backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-2); }
+    .brand-mark svg { width: 19px; height: 19px; }
+    .brand-copy { min-width: 0; }
+    .brand-name { font-size: 14px; line-height: 1.1; letter-spacing: -.035em; font-weight: 780; }
+    .brand-sub { margin-top: 3px; font-size: 10px; color: var(--muted); }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .privacy-chip { display: inline-flex; align-items: center; gap: 7px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: 10px; white-space: nowrap; }
+    .privacy-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .btn {
+      min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 9px;
+      background: var(--surface); color: var(--ink); font-size: 11px; font-weight: 680;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-3); border-color: var(--subtle); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn-primary:hover:not(:disabled) { background: var(--muted); color: var(--surface); border-color: var(--muted); }
+    .btn-quiet { border-color: transparent; background: transparent; color: var(--muted); }
+    .btn-small { min-height: 29px; padding: 0 9px; font-size: 10px; border-radius: 8px; }
+    .btn-square { width: 36px; min-width: 36px; padding: 0; }
+    .app-shell { width: 100%; max-width: 1900px; margin: 0 auto; padding: 16px clamp(10px, 1.5vw, 24px) 22px; }
+    .workspace-grid { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); align-items: start; gap: 14px; min-height: calc(100dvh - var(--header-h) - 38px); }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .sidebar { position: sticky; top: calc(var(--header-h) + 14px); height: calc(100dvh - var(--header-h) - 30px); min-height: 420px; display: flex; flex-direction: column; overflow: hidden; }
+    .sidebar-head { padding: 16px 15px 13px; border-bottom: 1px solid var(--line); }
+    .side-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; }
+    .side-title { font-size: 12px; letter-spacing: -.01em; font-weight: 760; }
+    .page-count { color: var(--muted); background: var(--surface-3); padding: 4px 8px; border-radius: 99px; font-size: 9px; font-weight: 720; }
+    .doc-card { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+    .pdf-mark { width: 31px; height: 34px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid var(--line-strong); border-radius: 7px; font-size: 8px; font-weight: 850; letter-spacing: -.03em; }
+    .doc-meta { min-width: 0; flex: 1; }
+    .doc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; font-weight: 730; }
+    .doc-info { margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .doc-empty { color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .sidebar-tools { padding: 12px 14px 10px; }
+    .search-box { position: relative; }
+    .search-box svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--subtle); width: 14px; height: 14px; pointer-events: none; }
+    .field { width: 100%; min-width: 0; height: 35px; padding: 0 10px; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 8px; font-size: 10.5px; }
+    .search-box .field { padding-left: 31px; }
+    .field::placeholder { color: var(--subtle); }
+    .filter-line { display: flex; gap: 7px; margin-top: 8px; }
+    .filter-line .field { height: 32px; font-size: 10px; }
+    .page-list { flex: 1; min-height: 80px; overflow: auto; padding: 5px 8px 12px; scrollbar-width: thin; }
+    .page-row { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px; margin: 2px 0; text-align: left; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); }
+    .page-row:hover { background: var(--surface-2); }
+    .page-row.active { background: var(--surface-3); border-color: var(--line-strong); }
+    .page-index { width: 30px; height: 34px; display: grid; place-items: center; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); font-size: 10px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .page-row.active .page-index { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .page-row-content { min-width: 0; flex: 1; }
+    .page-row-title { font-size: 10.5px; font-weight: 710; }
+    .page-row-snippet { margin-top: 3px; color: var(--muted); font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .page-row-meta { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: var(--subtle); font-size: 8.5px; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--subtle); }
+    .status-dot.ocr { background: var(--ink); }
+    .sidebar-bottom { padding: 10px 13px; display: flex; align-items: center; justify-content: space-between; gap: 7px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+    .side-footer-actions { display: flex; align-items: center; gap: 4px; }
+    .main-column { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+    .workspace-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; padding: 5px 2px 2px; }
+    .eyebrow { margin-bottom: 6px; color: var(--muted); font-size: 9px; text-transform: uppercase; font-weight: 790; letter-spacing: .14em; }
+    h1 { margin: 0; font-size: clamp(22px, 2.5vw, 30px); line-height: 1.1; letter-spacing: -.05em; font-weight: 790; }
+    .head-sub { margin: 6px 0 0; max-width: 690px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .head-right { display: flex; align-items: center; gap: 7px; }
+    .toolbar { position: sticky; top: calc(var(--header-h) + 8px); z-index: 15; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }
+    .toolbar-left, .toolbar-right { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; min-width: 0; }
+    .page-location { min-width: 100px; padding-left: 3px; }
+    .page-location strong { display: block; font-size: 11px; font-weight: 770; }
+    .page-location span { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .toolbar-sep { width: 1px; height: 25px; background: var(--line); margin: 0 2px; }
+    .select-field { height: 34px; max-width: 178px; padding: 0 27px 0 9px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 10px; }
+    .selection-count { min-width: 65px; color: var(--muted); font-size: 9px; text-align: center; }
+    .view-switch { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); }
+    .view-switch button { min-height: 27px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 9px; font-weight: 700; }
+    .view-switch button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .progress-card { display: none; padding: 12px 14px; }
+    .progress-card.visible { display: block; }
+    .progress-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; color: var(--muted); font-size: 10px; }
+    .progress-track { height: 4px; overflow: hidden; border-radius: 10px; background: var(--surface-3); }
+    .progress-fill { width: 0; height: 100%; background: var(--ink); transition: width .15s ease; }
+    .stage { min-height: 520px; overflow: hidden; }
+    .empty-state { min-height: 520px; display: grid; place-items: center; padding: 28px; }
+    .empty-inner { width: min(100%, 580px); text-align: center; }
+    .empty-icon { width: 58px; height: 58px; display: grid; place-items: center; margin: 0 auto 17px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--surface-2); }
+    .empty-icon svg { width: 25px; height: 25px; }
+    .empty-inner h2 { margin: 0; font-size: 19px; letter-spacing: -.04em; }
+    .empty-inner p { max-width: 430px; margin: 8px auto 19px; color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .drop-zone { padding: 25px 18px; border: 1.5px dashed var(--line-strong); border-radius: 13px; background: var(--surface-2); cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+    .drop-zone:hover, .drop-zone.dragover { background: var(--surface-3); border-color: var(--ink); }
+    .drop-zone strong { display: block; font-size: 11px; }
+    .drop-zone span { display: block; margin-top: 5px; color: var(--muted); font-size: 9px; }
+    .empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .url-load { margin-top: 17px; text-align: left; }
+    .url-load summary { color: var(--muted); font-size: 10px; cursor: pointer; text-align: center; }
+    .url-row { display: flex; gap: 7px; margin-top: 9px; }
+    .url-row .field { height: 37px; }
+    .ocr-option { display: inline-flex; align-items: center; gap: 7px; margin-top: 13px; color: var(--muted); font-size: 9.5px; }
+    input[type="checkbox"] { accent-color: var(--ink); }
+    .page-view { display: none; }
+    .page-view.visible { display: block; }
+    .page-overview { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 18px 13px; border-bottom: 1px solid var(--line); }
+    .overview-main { min-width: 0; }
+    .page-kicker { color: var(--muted); font-size: 8.5px; letter-spacing: .14em; text-transform: uppercase; font-weight: 780; }
+    .page-title { margin: 4px 0 0; font-size: 19px; letter-spacing: -.045em; font-weight: 780; }
+    .page-subtitle { margin-top: 4px; color: var(--muted); font-size: 9.5px; }
+    .extract-badge { padding: 6px 9px; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); font-size: 9px; font-weight: 680; white-space: nowrap; }
+    .page-metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
+    .metric { min-width: 0; padding: 11px 17px; background: var(--surface); }
+    .metric-label { color: var(--muted); font-size: 8.5px; }
+    .metric-value { margin-top: 4px; font-size: 14px; line-height: 1.1; font-weight: 760; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    .metric-note { margin-top: 3px; color: var(--subtle); font-size: 8px; }
+    .notice { display: none; margin: 13px 17px 0; padding: 10px 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: var(--surface-2); font-size: 9.5px; line-height: 1.55; }
+    .notice.visible { display: block; }
+    .structure-wrap { padding: 15px 17px 22px; }
+    .structure-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 11px; }
+    .structure-heading strong { font-size: 10px; font-weight: 760; }
+    .structure-heading span { color: var(--muted); font-size: 9px; }
+    .blocks { display: flex; flex-direction: column; gap: 9px; }
+    .block-card { min-width: 0; border: 1px solid var(--line); border-radius: 11px; background: var(--surface); overflow: hidden; transition: border-color .12s ease, background .12s ease; }
+    .block-card.selected { border-color: var(--ink); background: var(--surface-2); }
+    .block-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 35px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+    .block-top-left, .block-top-right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+    .block-check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; cursor: pointer; white-space: nowrap; }
+    .block-type { padding: 3px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: 8px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
+    .block-meta { color: var(--subtle); font-size: 8px; white-space: nowrap; }
+    .block-content { padding: 13px 15px 15px; color: var(--ink); overflow-wrap: anywhere; }
+    .block-content p { margin: 0; white-space: pre-wrap; font-size: 12px; line-height: 1.8; }
+    .block-content .small-copy { color: var(--muted); font-size: 10px; line-height: 1.65; }
+    .block-content h2, .block-content h3 { margin: 0; line-height: 1.35; letter-spacing: -.035em; }
+    .block-content h2 { font-size: 19px; font-weight: 790; }
+    .block-content h3 { font-size: 15px; font-weight: 740; }
+    .block-content blockquote { margin: 0; padding: 3px 0 3px 13px; border-left: 2px solid var(--line-strong); color: var(--muted); white-space: pre-wrap; font-size: 12px; line-height: 1.8; }
+    .block-content ul, .block-content ol { margin: 0; padding-left: 20px; font-size: 11px; line-height: 1.8; }
+    .table-scroll { width: 100%; overflow-x: auto; }
+    .block-content table { width: 100%; border-collapse: collapse; font-size: 10px; min-width: 300px; }
+    .block-content th, .block-content td { min-width: 70px; padding: 8px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; white-space: pre-wrap; }
+    .block-content th { background: var(--surface-2); font-weight: 760; }
+    mark.search-hit { padding: 0 1px; border-radius: 2px; background: var(--ink); color: var(--surface); }
+    .raw-view { display: none; padding: 16px 17px 20px; }
+    .raw-view.visible { display: block; }
+    .raw-help { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; margin-bottom: 9px; color: var(--muted); font-size: 9px; }
+    .raw-text { width: 100%; min-height: 480px; resize: vertical; padding: 15px; border: 1px solid var(--line); border-radius: 10px; outline: none; background: var(--surface-2); color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; line-height: 1.75; white-space: pre; overflow: auto; tab-size: 4; }
+    .page-end { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 17px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+    .empty-page { padding: 50px 20px; text-align: center; color: var(--muted); }
+    .empty-page strong { display: block; margin-bottom: 6px; color: var(--ink); font-size: 12px; }
+    .footer-note { padding: 2px 3px; color: var(--subtle); font-size: 8.5px; line-height: 1.55; }
+    .toast { position: fixed; z-index: 100; left: 50%; bottom: 22px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; max-width: calc(100% - 26px); padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow); font-size: 10px; transition: opacity .18s ease, transform .18s ease; }
+    .toast.show { opacity: 1; transform: translate(-50%,0); }
+    .hidden { display: none !important; }
+    .mobile-backdrop { display: none; }
+
+    @media (min-width: 761px) { .menu-toggle { display: none; } }
+    @media (min-width: 1500px) {
+      :root { --sidebar-w: 310px; }
+      .app-shell { padding-top: 19px; }
+      .block-content p, .block-content blockquote { font-size: 13px; }
+      .structure-wrap { padding: 18px 22px 25px; }
+    }
+    @media (max-width: 1050px) {
+      :root { --sidebar-w: 244px; }
+      .toolbar { align-items: flex-start; }
+      .toolbar-right { justify-content: flex-end; }
+      .privacy-chip { display: none; }
+      .metric { padding: 10px 12px; }
+    }
+    @media (max-width: 760px) {
+      :root { --header-h: 56px; }
+      .app-shell { padding: 10px 9px 18px; }
+      .workspace-grid { grid-template-columns: 1fr; gap: 10px; }
+      .sidebar { position: fixed; z-index: 60; top: var(--header-h); bottom: 0; left: 0; width: min(330px, 88vw); height: auto; min-height: 0; border-radius: 0 14px 14px 0; transform: translateX(-105%); transition: transform .2s ease; }
+      .sidebar.open { transform: translateX(0); }
+      .mobile-backdrop.visible { display: block; position: fixed; z-index: 55; inset: var(--header-h) 0 0; background: rgba(0,0,0,.34); }
+      .workspace-head { align-items: flex-start; }
+      .workspace-head h1 { font-size: 23px; }
+      .head-sub { max-width: 540px; }
+      .toolbar { position: relative; top: auto; flex-wrap: wrap; }
+      .toolbar-left, .toolbar-right { width: 100%; }
+      .toolbar-right { justify-content: space-between; }
+      .stage, .empty-state { min-height: 430px; }
+      .empty-state { padding: 22px 14px; }
+      .page-metrics { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .metric { padding: 10px 14px; }
+      .raw-text { min-height: 400px; }
+    }
+    @media (max-width: 470px) {
+      .brand-sub { display: none; }
+      .brand-name { font-size: 13px; }
+      .top-actions { gap: 5px; }
+      .top-actions .btn { min-height: 33px; }
+      .workspace-head { display: block; }
+      .workspace-head h1 { font-size: 22px; }
+      .head-right { margin-top: 10px; }
+      .toolbar-left { gap: 5px; }
+      .toolbar-right { display: grid; grid-template-columns: 1fr 1fr; }
+      .toolbar-right .select-field { max-width: none; width: 100%; }
+      .toolbar-right .selection-count { display: none; }
+      .page-overview { align-items: flex-start; padding: 14px; }
+      .page-title { font-size: 17px; }
+      .structure-wrap, .raw-view { padding: 12px; }
+      .block-top { align-items: flex-start; }
+      .block-meta { display: none; }
+      .block-content { padding: 12px; }
+      .block-content p, .block-content blockquote { font-size: 11px; }
+      .page-end { align-items: flex-start; flex-direction: column; }
+      .url-row { flex-direction: column; }
+      .url-row .btn { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <button class="btn btn-square btn-quiet menu-toggle" id="menuToggle" aria-label="Open page navigator" title="Pages">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h8l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 6.5 3.5Z"/><path d="M14.5 3.8V8h4M8.5 12h7M8.5 15.5h7M8.5 19h4"/></svg>
+      </div>
+      <div class="brand-copy"><div class="brand-name">PDF Inspector</div><div class="brand-sub">Read · structure · copy</div></div>
+    </div>
+    <div class="top-actions">
+      <span class="privacy-chip"><i class="privacy-dot"></i> Processed in this browser</span>
+      <button class="btn" id="openFileBtn" type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Open PDF</button>
+      <button class="btn btn-square" id="themeToggle" type="button" aria-label="Switch to dark theme" title="Toggle theme"><svg class="icon" id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button>
+      <input id="fileInput" type="file" accept="application/pdf,.pdf" hidden>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <div class="workspace-grid">
+      <aside class="panel sidebar" id="sidebar" aria-label="PDF page navigator">
+        <div class="sidebar-head">
+          <div class="side-title-row"><span class="side-title">Document pages</span><span class="page-count" id="pageCount">0 pages</span></div>
+          <div class="doc-card" id="docCard"><div class="pdf-mark">PDF</div><div class="doc-meta"><div class="doc-empty">No document loaded</div><div class="doc-info">Open a PDF to begin inspecting</div></div></div>
+        </div>
+        <div class="sidebar-tools">
+          <div class="search-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg><input class="field" type="search" id="pageSearch" placeholder="Find text or page number…" aria-label="Search document pages"></div>
+          <div class="filter-line"><select class="field" id="pageFilter" aria-label="Filter pages"><option value="all">All pages</option><option value="text">Pages with text</option><option value="empty">No text layer</option><option value="tables">Pages with tables</option><option value="ocr">OCR pages</option></select></div>
+        </div>
+        <nav class="page-list" id="pageList"><div class="empty-page"><strong>No pages yet</strong>Load a PDF to see its page list.</div></nav>
+        <div class="sidebar-bottom"><span id="sidebarHint">Page-by-page extraction</span><div class="side-footer-actions"><button class="btn btn-small btn-quiet" id="sidebarCopyAll" disabled type="button">Copy all</button><button class="btn btn-small" id="resetBtn" type="button">Close PDF</button></div></div>
+      </aside>
+      <div class="mobile-backdrop" id="mobileBackdrop"></div>
+
+      <section class="main-column">
+        <div class="workspace-head">
+          <div><div class="eyebrow">Document workspace / Inspection mode</div><h1>Inspect every page.</h1><p class="head-sub">Extract content into readable structures. Select only the sections you need, then copy them in the format that fits your work.</p></div>
+          <div class="head-right"><select class="select-field" id="exportFormat" aria-label="Document export format" title="Export format"><option value="markdown">Markdown</option><option value="plain">Plain text</option><option value="json">Structured JSON</option></select><button class="btn" id="exportAllBtn" disabled type="button">Export</button></div>
+        </div>
+
+        <section class="panel progress-card" id="progressCard" aria-live="polite">
+          <div class="progress-meta"><span id="progressLabel">Preparing PDF…</span><span id="progressPercent">0%</span></div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn btn-small btn-quiet" id="cancelBtn" type="button">Cancel extraction</button></div>
+        </section>
+
+        <section class="panel toolbar" aria-label="Inspection and copy tools">
+          <div class="toolbar-left">
+            <div class="page-location"><strong id="toolbarPage">No page selected</strong><span id="toolbarSub">Open a PDF to inspect pages</span></div>
+            <span class="toolbar-sep"></span>
+            <button class="btn btn-small" id="prevBtn" disabled type="button" aria-label="Previous page">←</button>
+            <button class="btn btn-small" id="nextBtn" disabled type="button" aria-label="Next page">→</button>
+            <span class="toolbar-sep"></span>
+            <div class="view-switch" role="tablist" aria-label="Text view"><button id="structureTab" class="active" role="tab" aria-selected="true" type="button">Structure</button><button id="rawTab" role="tab" aria-selected="false" type="button">Raw text</button></div>
+          </div>
+          <div class="toolbar-right">
+            <input class="field" id="contentSearch" type="search" placeholder="Find on page…" aria-label="Find text on current page" style="width:145px;height:33px">
+            <span class="selection-count" id="selectionCount">0 selected</span>
+            <button class="btn btn-small" id="selectAllBtn" disabled type="button">Select all</button>
+            <select class="select-field" id="copyFormat" aria-label="Copy format" title="Copy format">
+              <option value="markdown">Smart Markdown</option>
+              <option value="plain">Plain text</option>
+              <option value="lines">Keep line breaks</option>
+              <option value="html">Rich text / HTML</option>
+              <option value="tsv">Table / TSV</option>
+            </select>
+            <button class="btn btn-primary btn-small" id="copySelectedBtn" disabled type="button"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg>Copy selected</button>
+            <button class="btn btn-small" id="copyPageBtn" disabled type="button">Copy page</button>
+          </div>
+        </section>
+
+        <section class="panel stage" id="stage">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-inner">
+              <div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h8l4 4V20a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5.5 20V5A1.5 1.5 0 0 1 6.5 3.5Z"/><path d="M14.5 3.8V8h4M8.5 12h7M8.5 15.5h7M8.5 19h4"/></svg></div>
+              <h2>Bring a PDF into the workspace</h2>
+              <p>Inspect text page-by-page, identify likely headings, paragraphs, quotes, lists and tables, then copy only the blocks you choose.</p>
+              <label class="drop-zone" id="dropZone" for="fileInput"><strong>Drop your PDF here or browse files</strong><span>Local files stay in this browser tab. Maximum file size: 500 MB.</span></label>
+              <div class="empty-actions"><button class="btn btn-primary" id="browseBtn" type="button">Choose PDF file</button><button class="btn" id="sampleUrlToggle" type="button">Open from URL</button></div>
+              <details class="url-load" id="urlLoad"><summary>Load a direct PDF link</summary><div class="url-row"><input class="field" id="pdfUrl" type="url" inputmode="url" placeholder="https://example.com/document.pdf"><button class="btn" id="loadUrlBtn" type="button">Load URL</button></div></details>
+              <label class="ocr-option"><input type="checkbox" id="ocrToggle"> Try English OCR on pages without selectable text <span>(slower · downloads OCR engine)</span></label>
+            </div>
+          </div>
+
+          <div class="page-view" id="pageView">
+            <div class="page-overview">
+              <div class="overview-main"><div class="page-kicker">Current page</div><h2 class="page-title" id="pageTitle">Page 1</h2><div class="page-subtitle" id="pageSubtitle">Extracted content</div></div>
+              <span class="extract-badge" id="extractBadge">Text layer</span>
+            </div>
+            <div class="page-metrics" id="pageMetrics"></div>
+            <div class="notice" id="pageNotice"></div>
+            <div class="structure-wrap" id="structureView">
+              <div class="structure-heading"><strong>Detected content structures</strong><span id="structureCount">0 blocks</span></div>
+              <div class="blocks" id="blocks"></div>
+            </div>
+            <div class="raw-view" id="rawView">
+              <div class="raw-help"><span>Unformatted text extracted from this page. Select any range or use Copy page.</span><button class="btn btn-small" id="selectRawBtn" type="button">Select raw text</button></div>
+              <textarea class="raw-text" id="rawText" readonly spellcheck="false" aria-label="Raw extracted page text"></textarea>
+            </div>
+            <div class="page-end"><span id="pageEndInfo">Text extraction is a best-effort reconstruction of PDF content.</span><span><button class="btn btn-small" id="downloadPageBtn" type="button">Download page text</button></span></div>
+          </div>
+        </section>
+        <div class="footer-note">PDF Inspector · Text extraction and optional OCR run in your browser. Extracted layout is inferred from PDF text positions; complex multi-column layouts and tables may need review. Scanned pages require OCR. This tool does not alter the original PDF.</div>
+      </section>
+    </div>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const PDFJS_VERSION = '3.11.174';
+    const OCR_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    const MAX_FILE_BYTES = 500 * 1024 * 1024;
+    const $ = id => document.getElementById(id);
+    const state = {
+      pdf: null, loadingTask: null, pages: [], fileName: '', fileSize: 0,
+      metadata: {}, currentPage: 0, selectedBlocks: new Set(), view: 'structure',
+      busy: false, cancel: false, toastTimer: null, ocrWorker: null
+    };
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}/pdf.worker.min.js`;
+    }
+
+    const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const countWords = text => (String(text || '').match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) || []).length;
+    const formatBytes = bytes => {
+      if (!Number.isFinite(bytes) || bytes <= 0) return 'Size unknown';
+      const units = ['B','KB','MB','GB']; let value = bytes, i = 0;
+      while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
+      return `${value.toFixed(i ? 1 : 0)} ${units[i]}`;
+    };
+    const safeName = name => String(name || 'document').replace(/\.pdf$/i, '').replace(/[^a-z0-9_-]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 55) || 'document';
+    const waitFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+
+    function toast(message) {
+      const el = $('toast'); el.textContent = message; el.classList.add('show');
+      clearTimeout(state.toastTimer); state.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+    function setProgress(label, value, visible = true) {
+      $('progressCard').classList.toggle('visible', visible);
+      $('progressLabel').textContent = label;
+      $('progressPercent').textContent = `${Math.round(value)}%`;
+      $('progressFill').style.width = `${Math.max(0, Math.min(100, value))}%`;
+    }
+    function checkCancelled() {
+      if (state.cancel) { const error = new Error('Extraction cancelled.'); error.name = 'AbortError'; throw error; }
+    }
+    function setBusy(active) {
+      state.busy = active;
+      $('openFileBtn').disabled = active; $('browseBtn').disabled = active; $('loadUrlBtn').disabled = active;
+      $('cancelBtn').disabled = !active;
+    }
+
+    function groupItemsIntoLines(items, viewport) {
+      const placed = (items || []).filter(item => item && typeof item.str === 'string' && item.str.trim()).map(item => {
+        const t = item.transform || [1,0,0,10,0,0];
+        const fontSize = Math.max(5, Math.hypot(t[0] || 0, t[1] || 0) || item.height || 10);
+        return { str: item.str, x: Number(t[4]) || 0, y: viewport.height - (Number(t[5]) || 0), width: Math.max(0, Number(item.width) || 0), height: Number(item.height) || fontSize, fontSize, hasEOL: !!item.hasEOL };
+      }).sort((a,b) => a.y - b.y || a.x - b.x);
+      const lines = [];
+      for (const item of placed) {
+        let target = null;
+        for (let i = lines.length - 1; i >= Math.max(0, lines.length - 3); i--) {
+          const line = lines[i];
+          if (Math.abs(line.y - item.y) <= Math.max(2.2, Math.min(line.fontSize, item.fontSize) * .42)) { target = line; break; }
+        }
+        if (!target) lines.push({ y: item.y, items: [item], fontSize: item.fontSize, height: item.height });
+        else { target.items.push(item); target.fontSize = Math.max(target.fontSize, item.fontSize); target.height = Math.max(target.height, item.height); target.y = (target.y * (target.items.length - 1) + item.y) / target.items.length; }
+      }
+      lines.sort((a,b) => a.y - b.y);
+      return lines.map(line => {
+        line.items.sort((a,b) => a.x - b.x);
+        const chunks = [];
+        let current = null;
+        for (const item of line.items) {
+          if (!current) current = { text: item.str.trim(), x: item.x, right: item.x + item.width };
+          else {
+            const gap = item.x - current.right;
+            if (gap > Math.max(22, item.fontSize * 2.15)) {
+              chunks.push(current); current = { text: item.str.trim(), x: item.x, right: item.x + item.width };
+            } else {
+              const needsSpace = gap > Math.max(1.4, item.fontSize * .08) && !/[\s([{\/-]$/.test(current.text) && !/^[,.;:!?%)\]}]/.test(item.str);
+              current.text += (needsSpace ? ' ' : '') + item.str.trim();
+              current.right = Math.max(current.right, item.x + item.width);
+            }
+          }
+        }
+        if (current) chunks.push(current);
+        return {
+          y: line.y, height: line.height, fontSize: line.fontSize,
+          text: chunks.map(c => c.text).join('    ').replace(/[ \t]+$/g, ''),
+          cells: chunks.map(c => c.text), xPositions: chunks.map(c => c.x),
+          indent: chunks[0]?.x || 0
+        };
+      }).filter(line => line.text.trim());
+    }
+
+    function detectTableRuns(lines) {
+      const runs = [];
+      let start = 0;
+      while (start < lines.length) {
+        const line = lines[start];
+        if (line.cells.length < 2) { start++; continue; }
+        let end = start + 1;
+        while (end < lines.length && lines[end].cells.length >= 2) {
+          const prev = lines[end - 1], curr = lines[end];
+          const comparable = Math.min(2, prev.xPositions.length, curr.xPositions.length);
+          let aligned = comparable > 0;
+          for (let c = 0; c < comparable; c++) if (Math.abs(prev.xPositions[c] - curr.xPositions[c]) > 26) aligned = false;
+          if (!aligned) break;
+          end++;
+        }
+        if (end - start >= 2) runs.push({ start, end });
+        start = Math.max(end, start + 1);
+      }
+      return runs;
+    }
+
+    function classifyLine(text, fontSize, medianFont) {
+      const trimmed = text.trim();
+      if (/^(?:[•●▪◦‣⁃]|[-–—]\s|\d{1,3}[.)]\s|[A-Za-z][.)]\s)/.test(trimmed)) return 'list';
+      if (/^[“"‘']/.test(trimmed) || /[”"]$/.test(trimmed) && trimmed.length > 35) return 'quote';
+      if (trimmed.length < 130 && (fontSize >= medianFont * 1.23 || (/^[A-Z0-9\s:–—-]+$/.test(trimmed) && trimmed.length > 4 && trimmed.length < 90))) return 'heading';
+      if (fontSize <= medianFont * .76 && trimmed.length < 240) return 'small';
+      return 'paragraph';
+    }
+
+    function makeBlocks(lines, fallbackText = '') {
+      if (!lines.length) {
+        const rawLines = String(fallbackText || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (!rawLines.length) return [];
+        return rawLines.map((text, i) => ({ id: `b${i}`, type: classifyLine(text, 10, 10), text, lines: [text], cells: null }));
+      }
+      const sizes = lines.map(line => line.fontSize).sort((a,b) => a-b);
+      const medianFont = sizes[Math.floor(sizes.length / 2)] || 10;
+      const tableRuns = detectTableRuns(lines);
+      const tableAt = new Map();
+      tableRuns.forEach((run, idx) => { for (let i = run.start; i < run.end; i++) tableAt.set(i, { ...run, tableIndex: idx }); });
+      const blocks = [];
+      let i = 0;
+      while (i < lines.length) {
+        if (tableAt.has(i)) {
+          const run = tableAt.get(i), tableLines = lines.slice(run.start, run.end);
+          const colCount = Math.max(...tableLines.map(line => line.cells.length));
+          const rows = tableLines.map(line => Array.from({length: colCount}, (_, c) => line.cells[c] || ''));
+          const plausibleHeader = rows.length > 1 && rows[0].every(cell => cell.trim().length > 0);
+          blocks.push({ id: `b${blocks.length}`, type: 'table', rows, hasHeader: plausibleHeader, text: rows.map(row => row.join('\t')).join('\n'), lines: tableLines.map(line => line.text), cells: rows });
+          i = run.end; continue;
+        }
+        const first = lines[i], type = classifyLine(first.text, first.fontSize, medianFont);
+        if (type === 'heading') {
+          let text = first.text.trim();
+          if (i + 1 < lines.length && classifyLine(lines[i + 1].text, lines[i + 1].fontSize, medianFont) === 'heading' && lines[i + 1].y - first.y < first.height * 1.7) { text += '\n' + lines[i + 1].text.trim(); i++; }
+          const font = first.fontSize;
+          blocks.push({ id: `b${blocks.length}`, type: 'heading', text, level: font > medianFont * 1.55 ? 2 : 3, lines: text.split('\n') }); i++; continue;
+        }
+        if (type === 'list') {
+          const items = [];
+          while (i < lines.length && classifyLine(lines[i].text, lines[i].fontSize, medianFont) === 'list') {
+            items.push(lines[i].text.trim().replace(/^(?:[•●▪◦‣⁃]|[-–—]\s|\d{1,3}[.)]\s|[A-Za-z][.)]\s)\s*/, ''));
+            i++;
+          }
+          blocks.push({ id: `b${blocks.length}`, type: 'list', items, text: items.join('\n'), lines: items }); continue;
+        }
+        if (type === 'quote') {
+          const quoteLines = [first.text.trim()]; i++;
+          while (i < lines.length && classifyLine(lines[i].text, lines[i].fontSize, medianFont) === 'quote') { quoteLines.push(lines[i].text.trim()); i++; }
+          blocks.push({ id: `b${blocks.length}`, type: 'quote', text: quoteLines.join('\n'), lines: quoteLines }); continue;
+        }
+        if (type === 'small') {
+          const smallLines = [first.text.trim()]; i++;
+          while (i < lines.length && classifyLine(lines[i].text, lines[i].fontSize, medianFont) === 'small') { smallLines.push(lines[i].text.trim()); i++; }
+          blocks.push({ id: `b${blocks.length}`, type: 'small', text: smallLines.join('\n'), lines: smallLines }); continue;
+        }
+        const paragraph = [first.text.trim()];
+        let previous = first; i++;
+        while (i < lines.length && !tableAt.has(i)) {
+          const next = lines[i], nextType = classifyLine(next.text, next.fontSize, medianFont);
+          const verticalGap = next.y - (previous.y + Math.max(1, previous.height));
+          const paragraphGap = Math.max(5, previous.height * .9);
+          if (nextType !== 'paragraph' || verticalGap > paragraphGap * 1.65) break;
+          paragraph.push(next.text.trim()); previous = next; i++;
+        }
+        blocks.push({ id: `b${blocks.length}`, type: 'paragraph', text: paragraph.join('\n'), lines: paragraph });
+      }
+      return blocks;
+    }
+
+    function extractTextFromLines(lines, items) {
+      if (lines.length) return lines.map(line => line.text).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      let text = '';
+      for (const item of items || []) {
+        if (!item || typeof item.str !== 'string' || !item.str) continue;
+        const chunk = item.str;
+        if (text && !/[\s]$/.test(text) && !/^[,.;:!?%)\]}]/.test(chunk)) text += ' ';
+        text += chunk;
+        if (item.hasEOL) text += '\n';
+      }
+      return text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
+    async function loadOcrLibrary() {
+      if (window.Tesseract) return;
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script'); script.src = OCR_SRC; script.async = true;
+        script.onload = resolve; script.onerror = () => reject(new Error('Could not load the OCR engine. Check your connection and try again.'));
+        document.head.appendChild(script);
+      });
+    }
+
+    async function ocrPage(pdfPage) {
+      if (!state.ocrWorker) {
+        await loadOcrLibrary(); checkCancelled();
+        state.ocrWorker = await window.Tesseract.createWorker('eng');
+      }
+      const base = pdfPage.getViewport({ scale: 1 });
+      const scale = Math.min(2, 1750 / Math.max(base.width, base.height));
+      const viewport = pdfPage.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+      const ctx = canvas.getContext('2d', { alpha: false });
+      await pdfPage.render({ canvasContext: ctx, viewport }).promise;
+      checkCancelled();
+      const result = await state.ocrWorker.recognize(canvas);
+      canvas.width = 0; canvas.height = 0;
+      return String(result?.data?.text || '').trim();
+    }
+
+    async function parseDocument(loadingTask, name, size) {
+      state.loadingTask = loadingTask;
+      let pdf;
+      try {
+        pdf = await loadingTask.promise; checkCancelled();
+        let metadata = {};
+        try { const meta = await pdf.getMetadata(); metadata = meta?.info || {}; } catch (_) {}
+        state.pdf = pdf; state.fileName = name; state.fileSize = size; state.metadata = metadata;
+        const pages = [];
+        for (let number = 1; number <= pdf.numPages; number++) {
+          checkCancelled();
+          const page = await pdf.getPage(number);
+          const content = await page.getTextContent({ normalizeWhitespace: true });
+          const viewport = page.getViewport({ scale: 1 });
+          const lines = groupItemsIntoLines(content.items, viewport);
+          let text = extractTextFromLines(lines, content.items);
+          let extraction = text.trim() ? 'text' : 'empty';
+          if (extraction === 'empty' && $('ocrToggle').checked) {
+            try {
+              const ocrText = await ocrPage(page);
+              if (ocrText) { text = ocrText; extraction = 'ocr'; }
+            } catch (error) {
+              if (error.name === 'AbortError') throw error;
+              console.warn('OCR skipped for page', number, error);
+            }
+          }
+          const blocks = extraction === 'ocr' ? makeBlocks([], text) : makeBlocks(lines, text);
+          pages.push({
+            number, text, lines, blocks, extraction,
+            width: Math.round(viewport.width), height: Math.round(viewport.height),
+            words: countWords(text), chars: text.length,
+            lineCount: text ? text.split(/\r?\n/).filter(line => line.trim()).length : 0,
+            tableCount: blocks.filter(block => block.type === 'table').length
+          });
+          page.cleanup();
+          const progress = 100 * number / pdf.numPages;
+          setProgress(`Extracting page ${number} of ${pdf.numPages}`, progress);
+          if (number % 2 === 0) await waitFrame();
+        }
+        checkCancelled();
+        state.pages = pages; state.currentPage = 0; state.selectedBlocks.clear();
+        renderDocumentInfo(); renderPageList(); showDocument(); selectPage(0);
+        setProgress('Extraction complete', 100, false);
+        toast(`Finished extracting ${pages.length} pages.`);
+      } catch (error) {
+        if (pdf && !state.pages.length) { try { await pdf.destroy(); } catch (_) {} if (state.pdf === pdf) state.pdf = null; }
+        throw error;
+      } finally {
+        state.loadingTask = null;
+      }
+    }
+
+    function prepareForLoad() {
+      if (state.pdf?.destroy) { try { state.pdf.destroy(); } catch (_) {} }
+      state.pdf = null; state.pages = []; state.selectedBlocks.clear(); state.currentPage = 0;
+      state.fileName = ''; state.fileSize = 0;
+      $('pageView').classList.remove('visible'); $('emptyState').classList.remove('hidden');
+      $('docCard').innerHTML = '<div class="pdf-mark">PDF</div><div class="doc-meta"><div class="doc-empty">Reading PDF…</div><div class="doc-info">Extracting page text</div></div>';
+      $('pageCount').textContent = 'Loading'; $('sidebarHint').textContent = 'Extraction in progress';
+      $('pageList').innerHTML = '<div class="empty-page"><strong>Reading PDF…</strong>Pages will appear here as extraction completes.</div>';
+      $('exportAllBtn').disabled = true; $('sidebarCopyAll').disabled = true;
+      $('copyPageBtn').disabled = true; $('selectAllBtn').disabled = true; $('copySelectedBtn').disabled = true;
+      $('prevBtn').disabled = true; $('nextBtn').disabled = true;
+    }
+
+    async function loadFile(file) {
+      if (!file) return;
+      if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { toast('Please choose a PDF file.'); return; }
+      if (file.size > MAX_FILE_BYTES) { toast('This file exceeds the 500 MB browser limit.'); return; }
+      if (!window.pdfjsLib) { toast('PDF.js did not load. Refresh the page and check your connection.'); return; }
+      prepareForLoad(); state.cancel = false; setBusy(true); setProgress('Reading PDF file…', 0);
+      try {
+        const data = await file.arrayBuffer(); checkCancelled();
+        const head = new Uint8Array(data.slice(0, 5));
+        if (String.fromCharCode(...head) !== '%PDF-') throw new Error('This file does not have a valid PDF header.');
+        const task = pdfjsLib.getDocument({ data: new Uint8Array(data), isEvalSupported: false, useSystemFonts: true });
+        await parseDocument(task, file.name, file.size);
+      } catch (error) {
+        if (error.name === 'AbortError') toast('Extraction cancelled.');
+        else { console.error(error); toast(error.message || 'Could not read this PDF.'); }
+        setProgress('', 0, false);
+      } finally { setBusy(false); }
+    }
+
+    async function loadUrl() {
+      const value = $('pdfUrl').value.trim();
+      let url;
+      try { url = new URL(value); } catch (_) { toast('Enter a valid PDF URL.'); return; }
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) { toast('Use a valid public HTTP or HTTPS PDF link.'); return; }
+      if (!window.pdfjsLib) { toast('PDF.js did not load. Refresh and try again.'); return; }
+      prepareForLoad(); state.cancel = false; setBusy(true); setProgress('Connecting to PDF…', 0);
+      try {
+        const task = pdfjsLib.getDocument({ url: url.href, withCredentials: false, isEvalSupported: false, useSystemFonts: true, rangeChunkSize: 65536, disableStream: false, disableAutoFetch: false });
+        const fallback = decodeURIComponent(url.pathname.split('/').filter(Boolean).pop() || 'remote-document.pdf');
+        await parseDocument(task, /\.pdf$/i.test(fallback) ? fallback : `${fallback}.pdf`, 0);
+      } catch (error) {
+        if (error.name === 'AbortError') toast('Extraction cancelled.');
+        else { console.error(error); toast(/fetch|cors|network|worker/i.test(error.message || '') ? 'Could not fetch this PDF. Its host may block browser access (CORS); try downloading it and opening the local file.' : (error.message || 'Could not load this PDF URL.')); }
+        setProgress('', 0, false);
+      } finally { setBusy(false); }
+    }
+
+    function renderDocumentInfo() {
+      const pageCount = state.pages.length;
+      $('pageCount').textContent = `${pageCount} ${pageCount === 1 ? 'page' : 'pages'}`;
+      const words = state.pages.reduce((sum, page) => sum + page.words, 0);
+      const fileInfo = state.fileSize ? `${formatBytes(state.fileSize)} · ${pageCount} pages · ${words.toLocaleString()} words` : `${pageCount} pages · ${words.toLocaleString()} words`;
+      $('docCard').innerHTML = `<div class="pdf-mark">PDF</div><div class="doc-meta"><div class="doc-name" title="${escapeHTML(state.fileName)}">${escapeHTML(state.fileName)}</div><div class="doc-info">${escapeHTML(fileInfo)}</div></div>`;
+      $('sidebarHint').textContent = `${state.pages.filter(p => p.extraction === 'text').length} text · ${state.pages.filter(p => p.extraction === 'ocr').length} OCR · ${state.pages.filter(p => p.extraction === 'empty').length} empty`;
+      $('exportAllBtn').disabled = !pageCount; $('sidebarCopyAll').disabled = !pageCount;
+    }
+
+    function renderPageList() {
+      const query = $('pageSearch').value.trim().toLowerCase();
+      const filter = $('pageFilter').value;
+      const visible = state.pages.filter(page => {
+        const matchesQuery = !query || String(page.number).includes(query) || page.text.toLowerCase().includes(query);
+        const matchesFilter = filter === 'all' || (filter === 'text' && page.extraction === 'text') || (filter === 'empty' && page.extraction === 'empty') || (filter === 'ocr' && page.extraction === 'ocr') || (filter === 'tables' && page.tableCount > 0);
+        return matchesQuery && matchesFilter;
+      });
+      $('pageList').innerHTML = visible.length ? visible.map(page => {
+        const snippet = page.text.replace(/\s+/g, ' ').slice(0, 66) || (page.extraction === 'empty' ? 'No selectable text found' : 'No preview');
+        const statusText = page.extraction === 'ocr' ? 'OCR text' : page.extraction === 'empty' ? 'No text' : `${page.words} words`;
+        return `<button class="page-row ${page.number - 1 === state.currentPage ? 'active' : ''}" type="button" data-page="${page.number - 1}"><span class="page-index">${page.number}</span><span class="page-row-content"><span class="page-row-title">Page ${page.number}</span><span class="page-row-snippet">${escapeHTML(snippet)}</span><span class="page-row-meta"><i class="status-dot ${page.extraction === 'ocr' ? 'ocr' : ''}"></i>${statusText}${page.tableCount ? ` · ${page.tableCount} table${page.tableCount > 1 ? 's' : ''}` : ''}</span></span></button>`;
+      }).join('') : `<div class="empty-page"><strong>No matching pages</strong>Try another search or filter.</div>`;
+    }
+
+    function showDocument() {
+      $('emptyState').classList.add('hidden'); $('pageView').classList.add('visible');
+      $('copyPageBtn').disabled = false; $('selectAllBtn').disabled = false; $('downloadPageBtn').disabled = false;
+      $('sidebarCopyAll').disabled = false; $('exportAllBtn').disabled = false;
+    }
+
+    function selectedPage() { return state.pages[state.currentPage] || null; }
+    function blockPlain(block) {
+      if (block.type === 'table') return (block.rows || []).map(row => row.join('\t')).join('\n');
+      if (block.type === 'list') return (block.items || []).map(item => `• ${item}`).join('\n');
+      return block.text || '';
+    }
+    function blockMarkdown(block) {
+      if (block.type === 'heading') return `${block.level === 2 ? '##' : '###'} ${block.text.replace(/\n/g, ' ')}`;
+      if (block.type === 'quote') return block.text.split('\n').map(line => `> ${line}`).join('\n');
+      if (block.type === 'list') return (block.items || []).map(item => `- ${item}`).join('\n');
+      if (block.type === 'small') return block.text || '';
+      if (block.type === 'table') {
+        const rows = block.rows || []; if (!rows.length) return '';
+        const width = Math.max(...rows.map(row => row.length));
+        const normalized = rows.map(row => Array.from({length: width}, (_, i) => String(row[i] || '').replace(/\|/g, '\\|')));
+        const header = normalized[0];
+        const body = normalized.slice(1);
+        return [
+          `| ${header.join(' | ')} |`,
+          `| ${header.map(() => '---').join(' | ')} |`,
+          ...body.map(row => `| ${row.join(' | ')} |`)
+        ].join('\n');
+      }
+      return block.text || '';
+    }
+    function blocksToText(blocks, format) {
+      if (format === 'tsv') {
+        const tables = blocks.filter(block => block.type === 'table');
+        return tables.length ? tables.map(blockPlain).join('\n\n') : '';
+      }
+      if (format === 'lines') return blocks.map(block => blockPlain(block)).join('\n');
+      if (format === 'plain') return blocks.map(block => blockPlain(block)).join('\n\n');
+      return blocks.map(blockMarkdown).join('\n\n');
+    }
+    function blockToHTML(block) {
+      if (block.type === 'heading') return `<h2>${escapeHTML(block.text).replace(/\n/g, '<br>')}</h2>`;
+      if (block.type === 'quote') return `<blockquote>${escapeHTML(block.text).replace(/\n/g, '<br>')}</blockquote>`;
+      if (block.type === 'small') return `<small>${escapeHTML(block.text).replace(/\n/g, '<br>')}</small>`;
+      if (block.type === 'list') return `<ul>${(block.items || []).map(item => `<li>${escapeHTML(item)}</li>`).join('')}</ul>`;
+      if (block.type === 'table') return `<table>${(block.rows || []).map((row, i) => `<tr>${row.map(cell => i === 0 ? `<th>${escapeHTML(cell)}</th>` : `<td>${escapeHTML(cell)}</td>`).join('')}</tr>`).join('')}</table>`;
+      return `<p>${escapeHTML(block.text).replace(/\n/g, '<br>')}</p>`;
+    }
+    function getSelectedBlocks() {
+      const page = selectedPage(); if (!page) return [];
+      return page.blocks.filter(block => state.selectedBlocks.has(`${page.number}:${block.id}`));
+    }
+    function updateSelectionUI() {
+      const page = selectedPage();
+      const selected = getSelectedBlocks();
+      const total = page?.blocks.length || 0;
+      $('selectionCount').textContent = `${selected.length} selected`;
+      $('copySelectedBtn').disabled = !selected.length;
+      $('selectAllBtn').textContent = total && selected.length === total ? 'Clear selection' : 'Select all';
+      $('selectAllBtn').disabled = !total;
+      document.querySelectorAll('[data-block-id]').forEach(card => {
+        const id = card.dataset.blockId;
+        const checked = !!page && state.selectedBlocks.has(`${page.number}:${id}`);
+        card.classList.toggle('selected', checked);
+        const input = card.querySelector('input[data-select-block]'); if (input) input.checked = checked;
+      });
+    }
+    function highlightText(text, query) {
+      const safe = escapeHTML(text);
+      if (!query) return safe;
+      const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      try { return safe.replace(new RegExp(`(${escaped})`, 'gi'), '<mark class="search-hit">$1</mark>'); } catch (_) { return safe; }
+    }
+    function renderBlock(block, query) {
+      const page = selectedPage();
+      const key = `${page.number}:${block.id}`;
+      const count = countWords(blockPlain(block));
+      const lines = block.lines?.length || block.items?.length || block.rows?.length || 1;
+      let body = '';
+      if (block.type === 'heading') body = `<h${block.level || 3}>${highlightText(block.text, query).replace(/\n/g, '<br>')}</h${block.level || 3}>`;
+      else if (block.type === 'quote') body = `<blockquote>${highlightText(block.text, query).replace(/\n/g, '<br>')}</blockquote>`;
+      else if (block.type === 'small') body = `<p class="small-copy">${highlightText(block.text, query).replace(/\n/g, '<br>')}</p>`;
+      else if (block.type === 'list') body = `<ul>${(block.items || []).map(item => `<li>${highlightText(item, query)}</li>`).join('')}</ul>`;
+      else if (block.type === 'table') {
+        const rows = block.rows || [];
+        body = `<div class="table-scroll"><table>${rows.map((row, rowIndex) => `<tr>${row.map(cell => rowIndex === 0 ? `<th>${highlightText(cell, query)}</th>` : `<td>${highlightText(cell, query)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+      } else body = `<p>${highlightText(block.text, query).replace(/\n/g, '<br>')}</p>`;
+      return `<article class="block-card ${state.selectedBlocks.has(key) ? 'selected' : ''}" data-block-id="${escapeHTML(block.id)}">
+        <div class="block-top"><div class="block-top-left"><label class="block-check"><input type="checkbox" data-select-block="${escapeHTML(block.id)}" ${state.selectedBlocks.has(key) ? 'checked' : ''}> Select</label><span class="block-type">${escapeHTML(block.type)}</span></div><div class="block-top-right"><span class="block-meta">${lines} ${lines === 1 ? 'line' : 'lines'} · ${count} words</span><button class="btn btn-small btn-quiet" type="button" data-copy-block="${escapeHTML(block.id)}">Copy block</button></div></div>
+        <div class="block-content">${body}</div>
+      </article>`;
+    }
+
+    function renderPage() {
+      const page = selectedPage(); if (!page) return;
+      const selectedCount = getSelectedBlocks().length;
+      $('toolbarPage').textContent = `Page ${page.number} of ${state.pages.length}`;
+      $('toolbarSub').textContent = `${page.words.toLocaleString()} words · ${page.blocks.length} structures`;
+      $('pageTitle').textContent = `Page ${page.number}`;
+      $('pageSubtitle').textContent = page.text ? `${page.blocks.length} detected structures · ${page.lineCount} lines` : 'No selectable text found';
+      $('extractBadge').textContent = page.extraction === 'ocr' ? 'OCR extracted' : page.extraction === 'empty' ? 'No text layer' : 'Text layer';
+      $('pageMetrics').innerHTML = [
+        ['Words', page.words.toLocaleString(), 'Extracted tokens'],
+        ['Characters', page.chars.toLocaleString(), 'Including spaces'],
+        ['Lines', page.lineCount.toLocaleString(), 'Reconstructed lines'],
+        ['Page size', `${page.width} × ${page.height}`, 'PDF points']
+      ].map(([label,value,note]) => `<div class="metric"><div class="metric-label">${label}</div><div class="metric-value">${value}</div><div class="metric-note">${note}</div></div>`).join('');
+      const notice = $('pageNotice');
+      if (page.extraction === 'empty') { notice.textContent = 'No selectable text was found on this page. It may be a scanned image or contain outlined/vector text. Enable “Try English OCR” and reopen the PDF to attempt text recognition.'; notice.classList.add('visible'); }
+      else if (page.extraction === 'ocr') { notice.textContent = 'Text on this page was recovered with OCR. Review names, numbers, punctuation and table alignment before relying on the copied result.'; notice.classList.add('visible'); }
+      else if (page.tableCount) { notice.textContent = `${page.tableCount} table-like structure${page.tableCount > 1 ? 's were' : ' was'} detected from aligned text positions. Table reconstruction is heuristic; check column order before copying.`; notice.classList.add('visible'); }
+      else { notice.textContent = ''; notice.classList.remove('visible'); }
+      const query = $('contentSearch').value.trim();
+      $('structureCount').textContent = `${page.blocks.length} ${page.blocks.length === 1 ? 'block' : 'blocks'}`;
+      $('blocks').innerHTML = page.blocks.length ? page.blocks.map(block => renderBlock(block, query)).join('') : `<div class="empty-page"><strong>No structured text available</strong>${page.extraction === 'empty' ? 'This page has no embedded text layer.' : 'No text blocks could be reconstructed.'}</div>`;
+      $('rawText').value = page.text;
+      $('prevBtn').disabled = state.currentPage <= 0; $('nextBtn').disabled = state.currentPage >= state.pages.length - 1;
+      $('copyPageBtn').disabled = !page.text; $('downloadPageBtn').disabled = !page.text;
+      $('pageEndInfo').textContent = page.extraction === 'ocr' ? 'OCR text can contain recognition errors.' : 'Layout and structure are inferred from text positions, not the original page artwork.';
+      if (state.view === 'raw') { $('structureView').style.display = 'none'; $('rawView').classList.add('visible'); }
+      else { $('structureView').style.display = 'block'; $('rawView').classList.remove('visible'); }
+      updateSelectionUI();
+      renderPageList();
+    }
+
+    function selectPage(index) {
+      if (index < 0 || index >= state.pages.length) return;
+      state.currentPage = index; state.selectedBlocks.clear(); $('contentSearch').value = '';
+      renderPage();
+      if (window.matchMedia('(max-width: 760px)').matches) closeSidebar();
+    }
+    function stepPage(direction) { selectPage(state.currentPage + direction); }
+
+    async function copyPayload(blocks, fallbackText, format) {
+      let plain = blocksToText(blocks, format === 'html' ? 'markdown' : format);
+      if (format === 'html') {
+        const html = `<div>${blocks.map(blockToHTML).join('\n')}</div>`;
+        try {
+          if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([blocksToText(blocks, 'plain')], {type:'text/plain'}) })]);
+            return true;
+          }
+        } catch (error) { console.warn('Rich clipboard unavailable, falling back to plain text.', error); }
+        plain = blocksToText(blocks, 'plain');
+      }
+      if (format === 'tsv' && !plain) { toast('No table blocks are selected. Select a table first.'); return false; }
+      if (!plain && fallbackText) plain = fallbackText;
+      if (!plain) { toast('There is no text to copy.'); return false; }
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(plain);
+        else {
+          const area = document.createElement('textarea'); area.value = plain; area.style.position = 'fixed'; area.style.opacity = '0'; document.body.appendChild(area); area.select();
+          const ok = document.execCommand('copy'); area.remove(); if (!ok) throw new Error('Clipboard permission unavailable');
+        }
+        return true;
+      } catch (error) { console.error(error); toast('Clipboard access was blocked. Select the raw text and copy manually.'); return false; }
+    }
+
+    async function copySelected() {
+      const blocks = getSelectedBlocks(); if (!blocks.length) return;
+      const ok = await copyPayload(blocks, '', $('copyFormat').value);
+      if (ok) toast(`Copied ${blocks.length} selected ${blocks.length === 1 ? 'block' : 'blocks'}.`);
+    }
+    async function copyPage() {
+      const page = selectedPage(); if (!page?.text) return;
+      const format = $('copyFormat').value;
+      const ok = await copyPayload(page.blocks, page.text, format);
+      if (ok) toast(`Copied page ${page.number}.`);
+    }
+    async function copyAllPages() {
+      if (!state.pages.length) return;
+      const format = $('copyFormat').value;
+      if (format === 'html') {
+        const allBlocks = state.pages.flatMap((page, i) => [{ id: `p${i}`, type: 'heading', level: 2, text: `Page ${page.number}` }, ...page.blocks]);
+        const ok = await copyPayload(allBlocks, '', format); if (ok) toast('Copied all pages as rich text.'); return;
+      }
+      let content = state.pages.map(page => {
+        const body = format === 'tsv' ? page.blocks.filter(block => block.type === 'table').map(block => blockPlain(block)).join('\n\n') : blocksToText(page.blocks, format);
+        return body ? `${format === 'markdown' ? `## Page ${page.number}` : `PAGE ${page.number}`}\n\n${body}` : '';
+      }).filter(Boolean).join('\n\n---\n\n');
+      if (!content) { toast(format === 'tsv' ? 'No tables detected in this document.' : 'No extractable text found.'); return; }
+      const ok = await copyPayload([], content, 'plain'); if (ok) toast('Copied text from all pages.');
+    }
+
+    function downloadBlob(filename, content, type) {
+      const blob = new Blob([content], {type}); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1200);
+    }
+    function exportDocument(format = 'markdown') {
+      if (!state.pages.length) return;
+      const base = safeName(state.fileName);
+      if (format === 'json') {
+        const data = { title: state.metadata.Title || state.fileName, fileName: state.fileName, pageCount: state.pages.length, generatedAt: new Date().toISOString(), extraction: 'PDF.js text layer with optional Tesseract OCR', limitations: ['Content grouping and table detection are heuristic.', 'OCR results may contain recognition errors.', 'Visual styling, images and precise page layout are not exported.'], metadata: state.metadata, pages: state.pages.map(page => ({ page: page.number, extraction: page.extraction, dimensions: {width: page.width, height: page.height}, wordCount: page.words, characterCount: page.chars, text: page.text, structures: page.blocks })) };
+        downloadBlob(`${base}-inspection.json`, JSON.stringify(data, null, 2), 'application/json;charset=utf-8');
+      } else {
+        const copyFormat = format === 'plain' ? 'plain' : format;
+        const content = state.pages.map(page => {
+          const body = blocksToText(page.blocks, copyFormat);
+          return body ? `${format === 'markdown' ? `## Page ${page.number}` : `PAGE ${page.number}`}\n\n${body}` : `${format === 'markdown' ? `## Page ${page.number}` : `PAGE ${page.number}`}\n\n[No text extracted]`;
+        }).join('\n\n---\n\n');
+        const ext = format === 'markdown' ? 'md' : 'txt';
+        downloadBlob(`${base}-extracted.${ext}`, content, format === 'markdown' ? 'text/markdown;charset=utf-8' : 'text/plain;charset=utf-8');
+      }
+      toast('Document export downloaded.');
+    }
+    function downloadCurrentPage() {
+      const page = selectedPage(); if (!page) return;
+      downloadBlob(`${safeName(state.fileName)}-page-${page.number}.txt`, page.text, 'text/plain;charset=utf-8');
+      toast(`Downloaded page ${page.number}.`);
+    }
+
+    function cancelExtraction() {
+      if (!state.busy) return;
+      state.cancel = true;
+      if (state.loadingTask?.destroy) { try { state.loadingTask.destroy(); } catch (_) {} }
+      setProgress('Cancelling extraction…', 0);
+    }
+    function closeDocument() {
+      if (state.busy) cancelExtraction();
+      if (state.pdf?.destroy) { try { state.pdf.destroy(); } catch (_) {} }
+      state.pdf = null; state.pages = []; state.fileName = ''; state.fileSize = 0; state.metadata = {}; state.currentPage = 0; state.selectedBlocks.clear(); state.view = 'structure';
+      $('fileInput').value = ''; $('pageSearch').value = ''; $('contentSearch').value = ''; $('pageFilter').value = 'all';
+      $('pageList').innerHTML = '<div class="empty-page"><strong>No pages yet</strong>Load a PDF to see its page list.</div>';
+      $('docCard').innerHTML = '<div class="pdf-mark">PDF</div><div class="doc-meta"><div class="doc-empty">No document loaded</div><div class="doc-info">Open a PDF to begin inspecting</div></div>';
+      $('pageCount').textContent = '0 pages'; $('toolbarPage').textContent = 'No page selected'; $('toolbarSub').textContent = 'Open a PDF to inspect pages';
+      $('emptyState').classList.remove('hidden'); $('pageView').classList.remove('visible');
+      $('exportAllBtn').disabled = true; $('sidebarCopyAll').disabled = true; $('copyPageBtn').disabled = true; $('selectAllBtn').disabled = true; $('copySelectedBtn').disabled = true; $('downloadPageBtn').disabled = true;
+      $('prevBtn').disabled = true; $('nextBtn').disabled = true; setProgress('', 0, false); renderDocumentInfo(); toast('PDF closed.');
+    }
+
+    function openSidebar() { $('sidebar').classList.add('open'); $('mobileBackdrop').classList.add('visible'); }
+    function closeSidebar() { $('sidebar').classList.remove('open'); $('mobileBackdrop').classList.remove('visible'); }
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      try { localStorage.setItem('pdf-inspector-theme', theme); } catch (_) {}
+      $('themeToggle').setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+      $('themeIcon').innerHTML = theme === 'dark'
+        ? '<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.7 8.7 0 1 0 20.5 15.5Z"/>'
+        : '<circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>';
+    }
+
+    $('openFileBtn').addEventListener('click', () => $('fileInput').click());
+    $('browseBtn').addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', event => loadFile(event.target.files?.[0]));
+    $('loadUrlBtn').addEventListener('click', loadUrl);
+    $('pdfUrl').addEventListener('keydown', event => { if (event.key === 'Enter') loadUrl(); });
+    $('sampleUrlToggle').addEventListener('click', () => { $('urlLoad').open = true; $('pdfUrl').focus(); });
+    $('cancelBtn').addEventListener('click', cancelExtraction);
+    $('resetBtn').addEventListener('click', closeDocument);
+    $('prevBtn').addEventListener('click', () => stepPage(-1));
+    $('nextBtn').addEventListener('click', () => stepPage(1));
+    $('pageSearch').addEventListener('input', renderPageList);
+    $('pageFilter').addEventListener('change', renderPageList);
+    $('contentSearch').addEventListener('input', renderPage);
+    $('pageList').addEventListener('click', event => { const row = event.target.closest('[data-page]'); if (row) selectPage(Number(row.dataset.page)); });
+    $('blocks').addEventListener('change', event => {
+      const input = event.target.closest('[data-select-block]'); if (!input) return;
+      const page = selectedPage(), key = `${page.number}:${input.dataset.selectBlock}`;
+      if (input.checked) state.selectedBlocks.add(key); else state.selectedBlocks.delete(key);
+      updateSelectionUI();
+    });
+    $('blocks').addEventListener('click', async event => {
+      const button = event.target.closest('[data-copy-block]'); if (!button) return;
+      const page = selectedPage(), block = page?.blocks.find(item => item.id === button.dataset.copyBlock); if (!block) return;
+      const ok = await copyPayload([block], '', $('copyFormat').value); if (ok) toast('Block copied.');
+    });
+    $('selectAllBtn').addEventListener('click', () => {
+      const page = selectedPage(); if (!page) return;
+      const allSelected = page.blocks.length && page.blocks.every(block => state.selectedBlocks.has(`${page.number}:${block.id}`));
+      page.blocks.forEach(block => { const key = `${page.number}:${block.id}`; if (allSelected) state.selectedBlocks.delete(key); else state.selectedBlocks.add(key); });
+      updateSelectionUI();
+    });
+    $('copySelectedBtn').addEventListener('click', copySelected);
+    $('copyPageBtn').addEventListener('click', copyPage);
+    $('sidebarCopyAll').addEventListener('click', copyAllPages);
+    $('exportAllBtn').addEventListener('click', () => exportDocument($('exportFormat').value));
+    $('downloadPageBtn').addEventListener('click', downloadCurrentPage);
+    $('selectRawBtn').addEventListener('click', () => { $('rawText').focus(); $('rawText').select(); toast('Raw page text selected.'); });
+    $('structureTab').addEventListener('click', () => { state.view = 'structure'; $('structureTab').classList.add('active'); $('rawTab').classList.remove('active'); $('structureTab').setAttribute('aria-selected','true'); $('rawTab').setAttribute('aria-selected','false'); renderPage(); });
+    $('rawTab').addEventListener('click', () => { state.view = 'raw'; $('rawTab').classList.add('active'); $('structureTab').classList.remove('active'); $('rawTab').setAttribute('aria-selected','true'); $('structureTab').setAttribute('aria-selected','false'); renderPage(); });
+    $('themeToggle').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+    $('menuToggle').addEventListener('click', openSidebar);
+    $('mobileBackdrop').addEventListener('click', closeSidebar);
+
+    const dropZone = $('dropZone');
+    ['dragenter','dragover'].forEach(type => dropZone.addEventListener(type, event => { event.preventDefault(); dropZone.classList.add('dragover'); }));
+    ['dragleave','drop'].forEach(type => dropZone.addEventListener(type, event => { event.preventDefault(); dropZone.classList.remove('dragover'); }));
+    dropZone.addEventListener('drop', event => { const file = event.dataTransfer?.files?.[0]; if (file) loadFile(file); });
+    document.addEventListener('keydown', event => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'c') { event.preventDefault(); copySelected(); }
+      if (event.altKey && event.key === 'ArrowLeft') { event.preventDefault(); stepPage(-1); }
+      if (event.altKey && event.key === 'ArrowRight') { event.preventDefault(); stepPage(1); }
+      if (event.key === '/' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)) { event.preventDefault(); $('contentSearch').focus(); }
+      if (event.key === 'Escape') closeSidebar();
+    });
+
+    
+    let initialTheme = 'light';
+    try { initialTheme = localStorage.getItem('pdf-inspector-theme') || 'light'; } catch (_) {}
+    setTheme(initialTheme);
+    setBusy(false);
+    $('cancelBtn').disabled = true;
+    $('sidebarCopyAll').disabled = true;
+    $('exportAllBtn').disabled = true;
+    $('copyPageBtn').disabled = true;
+    $('selectAllBtn').disabled = true;
+    $('copySelectedBtn').disabled = true;
+    $('downloadPageBtn').disabled = true;
+  })();
+  </script>
+</body>
+</html>
